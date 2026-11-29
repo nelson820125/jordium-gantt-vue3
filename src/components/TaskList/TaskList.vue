@@ -591,8 +591,12 @@ defineExpose({
   flex: 1;
   overflow: auto;
 
-  scrollbar-width: thin;
-  scrollbar-color: var(--gantt-scrollbar-thumb) transparent;
+  scrollbar-width: none;
+
+  &:hover {
+    scrollbar-width: thin;
+    scrollbar-color: var(--gantt-scrollbar-thumb) transparent;
+  }
 }
 
 /* 内部内容撑开水平滚动 */

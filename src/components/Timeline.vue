@@ -7088,8 +7088,12 @@ const handleAddSuccessor = (task: Task) => {
   position: relative; /* 为覆盖层定位 */
 
   /* Webkit浏览器滚动条样式 */
-  scrollbar-width: thin;
-  scrollbar-color: var(--gantt-scrollbar-thumb) transparent;
+  scrollbar-width: none;
+
+  &:hover {
+    scrollbar-width: thin;
+    scrollbar-color: var(--gantt-scrollbar-thumb) transparent;
+  }
 }
 
 .timeline:active {

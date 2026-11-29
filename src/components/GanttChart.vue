@@ -4409,6 +4409,8 @@ defineExpose({
           </TaskList>
         </div>
         <div v-if="props.enableTaskListCollapsible" class="gantt-splitter" @mousedown="onMouseDown">
+          <!-- Drag Indicator -->
+          <span class="drag-indicator">|</span>
           <!-- TaskList切换按钮 - 贴合splitter右侧 -->
           <div
             class="task-list-toggle"
@@ -4664,10 +4666,29 @@ defineExpose({
   -moz-user-select: none;
   -ms-user-select: none;
   touch-action: none; /* 禁用触摸事件 */
-}
 
-.gantt-splitter:hover {
-  background: var(--gantt-border-dark, #c0c4cc);
+  &:hover {
+    background: var(--gantt-primary);
+    .drag-indicator {
+      color: var(--gantt-border-light);
+    }
+  }
+
+  &:active {
+    background: var(--gantt-primary);
+    .drag-indicator {
+      color: var(--gantt-border-light);
+    }
+  }
+
+  .drag-indicator {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 14px;
+    color: var(--gantt-border-dark);
+  }
 }
 
 .placeholder {
@@ -4802,6 +4823,10 @@ defineExpose({
     transparent
   ) !important;
   box-shadow: inset 0 0 2px rgba(255, 255, 255, 0.1) !important;
+
+  .drag-indicator {
+    color: var(--gantt-border-medium);
+  }
 }
 
 :global(.gantt-root[data-theme='dark']) .gantt-splitter:hover {
@@ -4888,7 +4913,7 @@ defineExpose({
 /* 全屏模式下的工具栏 */
 .gantt-fullscreen .gantt-toolbar {
   border-radius: 0 !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+  /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important; */
 }
 
 /* 暗色主题下的全屏模式 */
@@ -4897,7 +4922,7 @@ defineExpose({
 }
 
 :global(.gantt-root[data-theme='dark']) .gantt-fullscreen .gantt-toolbar {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+  /* box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important; */
 }
 
 /* 拖拽分割器时的保护样式 */

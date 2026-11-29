@@ -1272,7 +1272,7 @@ onUnmounted(() => {
   padding: 12px 0;
   background: var(--gantt-bg-toolbar, #f8f9fa);
   border-bottom: 1px solid var(--gantt-border-color, #ebeef5);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  /* box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); */
 }
 
 /* v1.14.1 横向滚动容器：隐藏原生滚动条，将超出宽度的按钮组通过滚轮/拖拽横向滚动展示，
