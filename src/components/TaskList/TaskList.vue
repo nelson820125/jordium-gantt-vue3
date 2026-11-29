@@ -551,7 +551,7 @@ defineExpose({
 .task-list {
   width: 100%;
   height: 100%;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--gantt-text-primary);
   background: var(--gantt-bg-primary);
   display: flex;

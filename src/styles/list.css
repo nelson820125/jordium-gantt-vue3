@@ -3,7 +3,7 @@
 .col {
   display: flex;
   align-items: center;
-  justify-content: center;
+  /* justify-content: center; [2026-10-16][Removed]*/
   height: 100%;
   border-right: 1px solid var(--gantt-border-light);
   box-sizing: border-box;
