@@ -265,8 +265,10 @@ const resourceViewTaskBarRowHeight = computed(() => {
 // ROW_HEIGHT 通过 ganttRowHeight.value 访问，让下面所有使用处保持兼容
 const VERTICAL_BUFFER = 5 // 纵向缓冲区行数
 const timelineBodyScrollTop = ref(0) // 纵向滚动位置
-// 滚动同步标志位：防止 TaskList ↔ Timeline 垂直滚动形成 2 跳循环派发
-let _isSyncingScrollFromTaskList = false
+// TaskList → Timeline 同步写入的目标 scrollTop 快照：用于识别"由同步写入引发的 scroll 事件"，
+// 从而不回派（替代旧的 _isSyncingScrollFromTaskList 时序标志位；microtask 复位会早于浏览器
+// 异步派发的 scroll 事件，导致回声无法被抑制）
+let _pendingSyncScrollTopFromTaskList: number | null = null
 // GanttLinks 性能优化：滚动期间暂停 canvas 重绘，滚动停止后补绘一次
 const isTimelineScrolling = ref(false)
 let _scrollIdleTimer: number | ReturnType<typeof setTimeout> | null = null
@@ -4654,14 +4656,9 @@ const handleTaskListVerticalScroll = (event: CustomEvent) => {
   debouncedUpdateCanvasPosition()
 
   if (timelineBodyElement.value && Math.abs(timelineBodyElement.value.scrollTop - scrollTop) > 1) {
-    // 设置标志位：当前是由 TaskList 触发的同步写入
-    // 防止 handleTimelineBodyScroll 被触发后反向再次派发事件（2跳链路）
-    _isSyncingScrollFromTaskList = true
+    // 记录本次写入的目标值，供 handleTimelineBodyScroll 识别回声
+    _pendingSyncScrollTopFromTaskList = scrollTop
     timelineBodyElement.value.scrollTop = scrollTop
-    // scroll 事件会同步触发，Promise.resolve 在其后执行，确保标志在返回相义务后重置
-    Promise.resolve().then(() => {
-      _isSyncingScrollFromTaskList = false
-    })
   }
 }
 
@@ -4691,8 +4688,15 @@ const handleTimelineBodyScroll = (event: Event) => {
   // 拖拽时不同步滚动事件，避免性能问题
   if (isDragging.value) return
 
-  // 由 TaskList → Timeline 同步写入触发时，不再反向派发，避免 2 跳循环
-  if (_isSyncingScrollFromTaskList) return
+  // 若本次 scroll 事件正是由 TaskList → Timeline 的同步写入引起的（scrollTop 与快照一致），
+  // 清空快照并返回，不反向派发，避免 2 跳循环
+  if (_pendingSyncScrollTopFromTaskList !== null) {
+    const pending = _pendingSyncScrollTopFromTaskList
+    _pendingSyncScrollTopFromTaskList = null
+    if (Math.abs(scrollTop - pending) <= 1) {
+      return
+    }
+  }
 
   // 同步垂直滚动到TaskList
   if (scrollTop >= 0) {
