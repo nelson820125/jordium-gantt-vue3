@@ -1,74 +1,3 @@
-<template>
-  <div class="gantt-calendar-day-view">
-    <div class="gantt-calendar-allday-row" v-if="allDayTasks.length">
-      <div class="gantt-calendar-allday-label">{{ allDayLabel }}</div>
-      <div class="gantt-calendar-allday-chips">
-        <div
-          v-for="task in allDayTasks"
-          :key="task.id"
-          class="gantt-calendar-task-chip"
-          :style="{ backgroundColor: task.barColor || 'var(--gantt-primary)' }"
-          :title="`${task.name} - ${allDayLabel}`"
-          @click="emit('task-click', task, $event)"
-        >
-          {{ task.name }} - {{ allDayLabel }}
-        </div>
-      </div>
-    </div>
-
-    <div ref="gridRef" class="gantt-calendar-day-grid" @mousedown="handleMouseDown">
-      <div
-        v-for="cell in hourCells"
-        :key="cell.hour"
-        class="gantt-calendar-hour-row"
-        :class="{
-          'is-working-hour': cell.isWorkingHour,
-          'is-current-hour': cell.isCurrentHour,
-        }"
-      >
-        <div class="gantt-calendar-hour-label">{{ cell.label }}</div>
-        <div class="gantt-calendar-hour-cell" :data-hour="cell.hour" />
-      </div>
-
-      <div
-        v-if="nowIndicatorTop !== null"
-        class="gantt-calendar-now-line"
-        :style="{
-          top: `${nowIndicatorTop}px`,
-          left: `${HOUR_LABEL_WIDTH}px`,
-          width: `${selectionWidth}px`,
-        }"
-      />
-
-      <div
-        v-for="(task, tIndex) in timedTasks"
-        :key="task.id"
-        class="gantt-calendar-timed-task"
-        :class="{ 'is-task-dragging': draggingTaskId === task.id }"
-        :style="taskBlockStyle(task, tIndex)"
-        :title="task.name"
-        @mousedown="handleTaskMouseDown(task, $event)"
-      >
-        <slot name="task-card" :task="task" :style="taskBlockStyle(task, tIndex)">
-          <div class="gantt-calendar-task-card-title">{{ taskCardTitle(task, tIndex) }}</div>
-          <div v-if="task.description" class="gantt-calendar-task-card-desc">
-            {{ task.description }}
-          </div>
-        </slot>
-      </div>
-
-      <CalendarSelectionLayer
-        :rect="selectionState !== 'active' ? selectionRect : null"
-        :segments="selectionSegments"
-        :left="HOUR_LABEL_WIDTH"
-        :width="selectionWidth"
-        :indicator-width="4"
-        :state="selectionState"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import CalendarSelectionLayer from './CalendarSelectionLayer.vue'
@@ -93,6 +22,7 @@ import type {
 } from '../../models/types/CalendarTypes'
 import type { Task } from '../../models/classes/Task'
 import type { WorkCalendarException } from '../../models/types/ResourceUsageTypes'
+import { applyTimelineFormat } from '../../utils/timelineFormat' // v1.13.0 抽取为共享工具，供 ResourceUsageView 复用同一套格式化逻辑
 
 const HOUR_HEIGHT = 48 // px，对应 UI 设计 1.2 节
 
@@ -132,7 +62,7 @@ const emit = defineEmits<{
 const gridRef = ref<HTMLElement>()
 
 const hourCells = computed(() =>
-  generateDayHours(props.date, props.workingHours, props.workCalendarExceptions)
+  generateDayHours(props.date, props.workingHours, props.workCalendarExceptions),
 )
 
 /** 当前时间指示线的纵向偏移（仅当展示日期为今天时渲染，否则为 null 表示不展示） */
@@ -297,7 +227,7 @@ const {
     const originalStartMinutes = start.getHours() * 60 + start.getMinutes()
     const newStartMinutes = Math.max(
       0,
-      Math.min(originalStartMinutes + snappedDelta, maxStartMinutes)
+      Math.min(originalStartMinutes + snappedDelta, maxStartMinutes),
     )
     if (newStartMinutes === originalStartMinutes) return
 
@@ -352,7 +282,7 @@ const selectionSegments = computed(() => {
     startMinutes,
     endMinutes,
     HOUR_HEIGHT,
-    props.selectionMinuteStep
+    props.selectionMinuteStep,
   ).map(seg => ({
     top: seg.slotTop,
     height: seg.slotHeight,
@@ -368,6 +298,79 @@ const selectionWidth = computed(() => {
 
 defineExpose({ clearSelection: () => selection.clear() })
 </script>
+
+<template>
+  <div class="gantt-calendar-day-view">
+    <div class="gantt-calendar-allday-row" v-if="allDayTasks.length">
+      <div class="gantt-calendar-allday-label">{{ allDayLabel }}</div>
+      <div class="gantt-calendar-allday-chips">
+        <div
+          v-for="task in allDayTasks"
+          :key="task.id"
+          class="gantt-calendar-task-chip"
+          :style="{ backgroundColor: task.barColor || 'var(--gantt-primary)' }"
+          :title="`${task.name} - ${allDayLabel}`"
+          @click="emit('task-click', task, $event)"
+        >
+          {{ task.name }} - {{ allDayLabel }}
+        </div>
+      </div>
+    </div>
+
+    <div ref="gridRef" class="gantt-calendar-day-grid" @mousedown="handleMouseDown">
+      <div
+        v-for="cell in hourCells"
+        :key="cell.hour"
+        class="gantt-calendar-hour-row"
+        :class="{
+          'is-working-hour': cell.isWorkingHour,
+          'is-current-hour': cell.isCurrentHour,
+        }"
+      >
+        <div class="gantt-calendar-hour-label">{{ cell.label }}</div>
+        <div class="gantt-calendar-hour-cell" :data-hour="cell.hour" />
+      </div>
+
+      <div
+        v-if="nowIndicatorTop !== null"
+        class="gantt-calendar-now-line"
+        :style="{
+          top: `${nowIndicatorTop}px`,
+          left: `${HOUR_LABEL_WIDTH}px`,
+          width: `${selectionWidth}px`,
+        }"
+      >
+        <div class="current-time-label">{{ applyTimelineFormat('HH:mm', new Date()) }}</div>
+      </div>
+
+      <div
+        v-for="(task, tIndex) in timedTasks"
+        :key="task.id"
+        class="gantt-calendar-timed-task"
+        :class="{ 'is-task-dragging': draggingTaskId === task.id }"
+        :style="taskBlockStyle(task, tIndex)"
+        :title="task.name"
+        @mousedown="handleTaskMouseDown(task, $event)"
+      >
+        <slot name="task-card" :task="task" :style="taskBlockStyle(task, tIndex)">
+          <div class="gantt-calendar-task-card-title">{{ taskCardTitle(task, tIndex) }}</div>
+          <div v-if="task.description" class="gantt-calendar-task-card-desc">
+            {{ task.description }}
+          </div>
+        </slot>
+      </div>
+
+      <CalendarSelectionLayer
+        :rect="selectionState !== 'active' ? selectionRect : null"
+        :segments="selectionSegments"
+        :left="HOUR_LABEL_WIDTH"
+        :width="selectionWidth"
+        :indicator-width="4"
+        :state="selectionState"
+      />
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .gantt-calendar-day-view {
@@ -459,6 +462,9 @@ defineExpose({ clearSelection: () => selection.clear() })
   padding: 4px 8px;
   box-sizing: border-box;
   border-right: 1px solid var(--gantt-border-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .gantt-calendar-hour-cell {
@@ -472,6 +478,16 @@ defineExpose({ clearSelection: () => selection.clear() })
 
 .gantt-calendar-hour-row:not(.is-working-hour) .gantt-calendar-hour-cell {
   background-color: var(--gantt-bg-tertiary);
+  color: var(--gantt-text-muted);
+}
+
+.gantt-calendar-hour-row.is-working-hour .gantt-calendar-hour-label {
+  background-color: var(--gantt-bg-primary);
+}
+
+.gantt-calendar-hour-row:not(.is-working-hour) .gantt-calendar-hour-label {
+  background-color: var(--gantt-bg-tertiary);
+  color: var(--gantt-text-muted);
 }
 
 /* v1.13.0 任务卡片：淡蓝色半透明底 + 左侧 5px 深色强调条（默认蓝色，task.barColor 可覆盖），
@@ -521,9 +537,42 @@ defineExpose({ clearSelection: () => selection.clear() })
 .gantt-calendar-now-line {
   position: absolute;
   height: 2px;
-  background-color: var(--gantt-danger);
+  background-color: var(--gantt-primary);
   z-index: 6;
   pointer-events: none;
+
+  .current-time-label {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translate(-135%, -50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 18px;
+    padding: 0 8px;
+    color: #fff;
+    background: var(--gantt-primary);
+    opacity: 0.9;
+    border-radius: 2px;
+    font-size: 10px;
+    white-space: nowrap;
+    z-index: 2;
+    box-shadow: 0 4px 12px rgba(64, 158, 255, 0.3);
+  }
+
+  .current-time-label::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -6px;
+    width: 14px;
+    height: 14px;
+    background: inherit;
+    border-radius: 3px;
+    transform: translateY(-50%) rotate(45deg);
+    z-index: -1;
+  }
 }
 
 .gantt-calendar-now-line::before {
@@ -534,6 +583,6 @@ defineExpose({ clearSelection: () => selection.clear() })
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: var(--gantt-danger);
+  background-color: var(--gantt-primary);
 }
 </style>

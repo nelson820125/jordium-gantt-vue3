@@ -100,7 +100,7 @@ const resourceTaskLayouts = inject<
   >
 >(
   'resourceTaskLayouts',
-  computed(() => new Map())
+  computed(() => new Map()),
 )
 
 // ── R3: 固定列支持 ──
@@ -113,7 +113,7 @@ interface FixedColInfo {
 /** 固定列偏移映射（从 TaskList provide） */
 const fixedColumnOffsets = inject<ComputedRef<Map<string, FixedColInfo>>>(
   'gantt-fixed-column-offsets',
-  computed(() => new Map())
+  computed(() => new Map()),
 )
 
 /**
@@ -149,7 +149,7 @@ const isResourceOverloadedComputed = computed(() => {
 // 注入行高配置（由 GanttChart provide）
 const ganttRowHeight = inject<ComputedRef<number>>(
   'gantt-row-height',
-  computed(() => 51)
+  computed(() => 51),
 )
 
 // v1.12.x: per-task 行高布局（用于 task 视图下的 per-task 高度）
@@ -159,7 +159,7 @@ const taskRowLayouts = inject<
   }>
 >(
   'taskRowLayouts',
-  computed(() => ({ taskHeights: new Map() }))
+  computed(() => ({ taskHeights: new Map() })),
 )
 
 // 计算行高度 - resource视图下使用动态高度，task视图下使用 per-task 高度
@@ -176,15 +176,15 @@ const rowHeight = computed(() => {
 // 注入右键菜单配置
 const enableTaskListContextMenu = inject<ComputedRef<boolean>>(
   'enable-task-list-context-menu',
-  computed(() => true)
+  computed(() => true),
 )
 const hasTaskListContextMenuSlot = inject<ComputedRef<boolean>>(
   'task-list-context-menu-slot',
-  computed(() => false)
+  computed(() => false),
 )
 const declarativeTaskListContextMenu = inject<ComputedRef<any>>(
   'declarative-task-list-context-menu',
-  computed(() => null)
+  computed(() => null),
 )
 
 // 判断是否应该显示任何右键菜单
@@ -246,7 +246,7 @@ const {
   levelRef,
   computed(() => props.rowIndex),
   computed(() => props.taskListRowClassName),
-  computed(() => props.taskListRowStyle)
+  computed(() => props.taskListRowStyle),
 )
 
 const { hasColumnSlot, renderColumnSlot } = useTaskRowColumnSlots()
@@ -259,7 +259,7 @@ const { isFirstColumn, getDeclarativeColumnAlign, renderDeclarativeColumn } =
     isStoryTask,
     hasChildren,
     computed(() => props.showTaskIcon),
-    computed(() => props.rowIndex)
+    computed(() => props.rowIndex),
   )
 
 // 内置右键菜单组件实例 ref，用于精准识别内置菜单 DOM，避免 class 名冲突
@@ -309,7 +309,7 @@ const {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   emit as any,
   props.dragStart,
-  props.dragOver
+  props.dragOver,
 )
 
 // 计算实际要渲染的列
@@ -761,7 +761,6 @@ const displayEndDate = computed(() => {
 }
 
 .task-row:hover {
-  background-color: var(--gantt-bg-hover);
   box-shadow:
     0 1px 3px 0 rgba(60, 64, 67, 0.3),
     0 4px 8px 3px rgba(60, 64, 67, 0.15);
@@ -769,7 +768,7 @@ const displayEndDate = computed(() => {
 }
 
 .task-row-hovered {
-  background-color: var(--gantt-bg-hover) !important;
+  /* background-color: var(--gantt-bg-hover) !important; */
   box-shadow:
     0 1px 3px 0 rgba(60, 64, 67, 0.3),
     0 4px 8px 3px rgba(60, 64, 67, 0.15) !important;
@@ -782,7 +781,6 @@ const displayEndDate = computed(() => {
 }
 
 .task-row.parent-task:hover {
-  background: var(--gantt-bg-hover-parent, var(--gantt-bg-hover));
   box-shadow:
     0 1px 3px 0 rgba(60, 64, 67, 0.3),
     0 4px 8px 3px rgba(60, 64, 67, 0.15);
@@ -790,7 +788,6 @@ const displayEndDate = computed(() => {
 }
 
 .task-row.parent-task.task-row-hovered {
-  background: var(--gantt-bg-hover-parent, var(--gantt-bg-hover)) !important;
   box-shadow:
     0 1px 3px 0 rgba(60, 64, 67, 0.3),
     0 4px 8px 3px rgba(60, 64, 67, 0.15) !important;
@@ -804,7 +801,6 @@ const displayEndDate = computed(() => {
 }
 
 .milestone-group-row:hover {
-  background: linear-gradient(90deg, var(--gantt-bg-hover-parent) 0%, var(--gantt-bg-hover) 100%);
   box-shadow:
     0 1px 3px 0 rgba(60, 64, 67, 0.3),
     0 4px 8px 3px rgba(60, 64, 67, 0.15);
@@ -1017,19 +1013,19 @@ const displayEndDate = computed(() => {
 
 /* TaskRow拖拽样式 */
 .task-row-dragging {
-  opacity: 0.6 !important;
+  opacity: 0.85 !important;
   cursor: move !important;
 }
 
 /* 拖拽目标高亮样式 */
 .task-row-drop-target.drop-after {
   border-bottom: 3px solid var(--gantt-primary, #409eff) !important;
-  background-color: rgba(64, 158, 255, 0.05) !important;
+  /* background-color: rgba(64, 158, 255, 0.05) !important; */
 }
 
 .task-row-drop-target.drop-child {
   border: 2px solid var(--gantt-primary, #409eff) !important;
-  background-color: rgba(64, 158, 255, 0.05) !important;
+  /* background-color: rgba(64, 158, 255, 0.05) !important; */
 }
 
 /* v1.9.0 资源视图行样式 */

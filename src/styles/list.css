@@ -89,7 +89,8 @@
 
 /* ── R3: 固定列基础样式 ── */
 /*
- * header 已移入 .task-list-body（overflow:auto），与 body 行共享滚动容器。
+ * header 已移出 .task-list-body，位于 .task-list-header-scroll（overflow-x:auto）内；
+ * body 行固定列仍相对 .task-list-body（overflow:auto）生效。
  * position:sticky 的 left/right 偏移由各列内联 style 设置，
  * GPU compositor 原生处理，零延迟无抖动。
  */

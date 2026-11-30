@@ -198,7 +198,7 @@ watch(
       currentViewMode.value = newMode
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // v1.12.5 availableViewModes 变化时（如动态开启日历/工时视图），按钮集合会增减，需要重新测量并绑定 ResizeObserver

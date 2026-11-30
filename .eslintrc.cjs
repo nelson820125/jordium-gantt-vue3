@@ -44,13 +44,18 @@ module.exports = {
     'coverage',
     '.tmp',
     '.cache',
+    'dist/',
+    'node_modules/',
+    '*.d.ts',
+    'vite.config.*.ts',
+    'tsconfig.*.json',
   ],
   rules: {
     // Vue.js 规则
     'vue/multi-word-component-names': 'off',
     'vue/no-unused-vars': 'error',
     'vue/no-mutating-props': 'error',
-    'vue/require-default-prop': 'error',
+    'vue/require-default-prop': 'off',
     'vue/require-prop-types': 'error',
     'vue/prefer-import-from-vue': 'error',
     'vue/component-tags-order': [
@@ -138,7 +143,4 @@ module.exports = {
     'space-before-blocks': 'error',
     'brace-style': ['error', '1tbs', { allowSingleLine: true }],
   },
-
-  // 忽略特定文件或目录
-  ignorePatterns: ['dist/', 'node_modules/', '*.d.ts', 'vite.config.*.ts', 'tsconfig.*.json'],
 }

@@ -49,8 +49,11 @@ import {
   DEFAULT_TASK_LIST_MAX_WIDTH,
   parseWidthValue,
 } from '../models/configs/TaskListConfig'
-import type { TaskBarConfig } from '../models/configs/TaskBarConfig'
-import { DEFAULT_LINK_CONFIG, type LinkConfig } from '../models/configs/TaskBarConfig'
+import {
+  DEFAULT_LINK_CONFIG,
+  type TaskBarConfig,
+  type LinkConfig,
+} from '../models/configs/TaskBarConfig'
 import { TimelineScale, SCALE_CONFIGS } from '../models/types/TimelineScale'
 import type { TimelineScaleConfig } from '../models/types/TimelineScale'
 import { detectConflicts } from '../utils/conflictUtils'
@@ -174,7 +177,7 @@ watch(
   () => props.linkConfig,
   val => {
     currentLinkConfig.value = val || {}
-  }
+  },
 )
 
 // 合并后的连线配置（传给 Timeline → GanttLinks）
@@ -194,7 +197,7 @@ const slots = useSlots()
 // v1.9.0 视图模式状态管理
 // v1.12.5 扩展：新增 'calendar'/'resource-usage' 两态，默认值与赋值逻辑不变
 const currentViewMode = ref<'task' | 'resource' | 'calendar' | 'resource-usage'>(
-  props.viewMode || 'task'
+  props.viewMode || 'task',
 )
 
 // 根据视图模式计算当前使用的数据源
@@ -215,26 +218,26 @@ provide('gantt-list-config', currentListConfig)
 // v1.9.5 提供showConflicts配置给Timeline组件
 provide(
   'gantt-show-conflicts',
-  computed(() => props.showConflicts)
+  computed(() => props.showConflicts),
 )
 
 // v1.9.5 提供showTaskbarTab配置给TaskBar组件
 provide(
   'gantt-show-taskbar-tab',
-  computed(() => props.showTaskbarTab)
+  computed(() => props.showTaskbarTab),
 )
 
 // 提供taskbarDescFixed配置给TaskBar组件：控制内部内容是否固定在初始化位置，不随滚动贴边
 provide(
   'gantt-taskbar-desc-fixed',
-  computed(() => props.taskbarDescFixed)
+  computed(() => props.taskbarDescFixed),
 )
 
 // 提供enableResourceLaneStacking配置给TaskBar组件：资源视图车道堆叠开启时，
 // titlePosition='right' 会自动降级为 'inside'，避免遮挡同一泳道内的相邻任务
 provide(
   'gantt-enable-resource-lane-stacking',
-  computed(() => props.enableResourceLaneStacking !== false)
+  computed(() => props.enableResourceLaneStacking !== false),
 )
 
 // 提供行高配置给所有子组件（Timeline、TaskList、TaskRow 等均通过 inject 消费）
@@ -244,7 +247,7 @@ provide(
   'gantt-row-height',
   computed(() => {
     return Math.min(60, Math.max(30, props.rowHeight ?? 51))
-  })
+  }),
 )
 
 // v2.0 性能优化：资源视图布局缓存（避免重复计算）
@@ -335,7 +338,7 @@ const resourceTaskLayouts = computed(() => {
               tasks,
               baseRowHeight,
               currentTimeScale.value,
-              props.enableResourceLaneStacking !== false
+              props.enableResourceLaneStacking !== false,
             )
             layouts.set(resourceId, layout)
             resourceLayoutCache.set(resourceId, {
@@ -372,7 +375,7 @@ const resourceTaskLayouts = computed(() => {
               tasks,
               baseRowHeight,
               currentTimeScale.value,
-              props.enableResourceLaneStacking !== false
+              props.enableResourceLaneStacking !== false,
             )
             layouts.set(resourceId, layout)
             resourceLayoutCache.set(resourceId, {
@@ -539,23 +542,23 @@ provide('gantt-column-slots', slots)
 // 提供 slot 存在标志（TaskBar 磁吸气泡注入）
 provide(
   'gantt-has-taskbar-tooltip-slot',
-  computed(() => !!slots['taskbar-tooltip'])
+  computed(() => !!slots['taskbar-tooltip']),
 )
 
 // 提供右键菜单配置给子组件
 provide(
   'enable-task-list-context-menu',
-  computed(() => props.enableTaskListContextMenu)
+  computed(() => props.enableTaskListContextMenu),
 )
 provide(
   'enable-task-bar-context-menu',
-  computed(() => props.enableTaskBarContextMenu)
+  computed(() => props.enableTaskBarContextMenu),
 )
 
 // 提供 LinkAnchor 配置给子组件
 provide(
   'enable-link-anchor',
-  computed(() => props.enableLinkAnchor)
+  computed(() => props.enableLinkAnchor),
 )
 
 // 检测系统主题偏好
@@ -621,7 +624,7 @@ interface Props {
   onFullscreenChange?: (isFullscreen: boolean) => void
   onSettingsConfirm?: (
     type: 'theme' | 'language',
-    value: string | boolean
+    value: string | boolean,
   ) => Promise<boolean> | boolean
   onExpandAll?: () => void
   onCollapseAll?: () => void
@@ -848,13 +851,13 @@ const refreshWidthLimits = async () => {
   }
 }
 
-const updateContainerWidth = () => {
+const updateContainerWidth = async () => {
   if (ganttRootRef.value) {
     const newWidth = ganttRootRef.value.clientWidth
     if (newWidth !== ganttContainerWidth.value) {
       ganttContainerWidth.value = newWidth
       // 容器宽度变化时，重新计算 TaskList 的宽度限制（含 DOM scrollWidth）
-      refreshWidthLimits()
+      await refreshWidthLimits()
     }
   }
 }
@@ -862,19 +865,19 @@ const updateContainerWidth = () => {
 // 创建节流版本的 updateContainerWidth，避免频繁调用
 const throttledUpdateContainerWidth = throttle(updateContainerWidth, 100)
 
-onMounted(() => {
-  updateContainerWidth()
+onMounted(async () => {
+  await updateContainerWidth()
   // DOM 挂载后立即用真实 scrollWidth 再算一次（覆盖 setup 阶段的配置计算值）
-  refreshWidthLimits()
+  await refreshWidthLimits()
   // 使用节流版本监听窗口大小变化
   window.addEventListener('resize', throttledUpdateContainerWidth)
 
   // 确保主题在DOM挂载后正确应用
-  nextTick(() => {
+  await nextTick(() => {
     if (ganttRootRef.value) {
       // 如果明确设置了props.theme，使用设置的值；否则检测系统主题
       const initialTheme = props.theme ?? detectSystemTheme()
-      ganttRootRef.value.setAttribute('data-theme', initialTheme)
+      ganttRootRef.value.dataset.theme = initialTheme
       currentThemeMode.value = initialTheme
     }
   })
@@ -913,10 +916,10 @@ const getEffectiveColumnTotal = (): number | null => {
     } else {
       const trimmed = (w as string).trim()
       if (trimmed.endsWith('%')) {
-        percentSum += parseFloat(trimmed) / 100
+        percentSum += Number.parseFloat(trimmed) / 100
       } else {
-        const parsed = parseFloat(trimmed)
-        if (isNaN(parsed)) return null
+        const parsed = Number.parseFloat(trimmed)
+        if (Number.isNaN(parsed)) return null
         fixedSum += parsed
       }
     }
@@ -936,7 +939,7 @@ const getTaskListMinWidth = () => {
   const configMinWidth = parseWidthValue(
     props.taskListConfig?.minWidth,
     ganttContainerWidth.value,
-    DEFAULT_TASK_LIST_MIN_WIDTH
+    DEFAULT_TASK_LIST_MIN_WIDTH,
   )
   const hardMin = Math.max(configMinWidth, DEFAULT_TASK_LIST_MIN_WIDTH)
   const effectiveTotal = getEffectiveColumnTotal()
@@ -954,7 +957,7 @@ const getTaskListMaxWidth = () => {
   const configuredMax = parseWidthValue(
     props.taskListConfig?.maxWidth,
     ganttContainerWidth.value,
-    DEFAULT_TASK_LIST_MAX_WIDTH
+    DEFAULT_TASK_LIST_MAX_WIDTH,
   )
   // ① 优先：DOM 测量（覆盖 flex 列等无法配置计算的情况）
   const domTotal = taskListComponentRef.value?.getHeaderScrollWidth() ?? null
@@ -972,7 +975,7 @@ const getTaskListDefaultWidth = () => {
   return parseWidthValue(
     props.taskListConfig?.defaultWidth,
     ganttContainerWidth.value,
-    DEFAULT_TASK_LIST_WIDTH
+    DEFAULT_TASK_LIST_WIDTH,
   )
 }
 
@@ -1002,17 +1005,17 @@ const checkWidthLimits = (proposedLeftWidth: number): number => {
 // 监听taskListConfig变化，更新相关配置
 watch(
   () => props.taskListConfig,
-  newConfig => {
+  async newConfig => {
     if (newConfig) {
       // 更新默认宽度（支持像素和百分比）
       if (newConfig.defaultWidth !== undefined) {
         leftPanelWidth.value = getTaskListDefaultWidth()
       }
       // 等 DOM 渲染后用 scrollWidth 重算宽度限制
-      refreshWidthLimits()
+      await refreshWidthLimits()
     }
   },
-  { immediate: false, deep: true }
+  { immediate: false, deep: true },
 )
 
 // declarative 模式专用：追踪列宽签名变化，用于触发 maxWidth/minWidth 重算
@@ -1027,7 +1030,7 @@ const declarativeColumnsSignature = shallowRef<string | null>(
     ? parseDeclarativeColumns(slots)
         .map(c => `${c.width ?? '?'}`)
         .join(',')
-    : null
+    : null,
 )
 
 watch(
@@ -1039,13 +1042,13 @@ watch(
     }
     const cols = parseDeclarativeColumns(slots)
     declarativeColumnsSignature.value = cols.map(c => `${c.width ?? '?'}`).join(',')
-  }
+  },
 )
 
-watch(declarativeColumnsSignature, () => {
+watch(declarativeColumnsSignature, async () => {
   if (declarativeColumnsSignature.value === null) return
   // 等 DOM 渲染后用 scrollWidth 重算宽度限制
-  refreshWidthLimits()
+  await refreshWidthLimits()
 })
 
 // Timeline组件的引用
@@ -1107,7 +1110,7 @@ watch(
     if (props.expandAll === false) {
       nextTick(() => collapseAllTasks())
     }
-  }
+  },
 )
 
 // 当 enableParentTaskAutoSchedule 从 true 切换为 false 时，还原父任务原始日期
@@ -1130,7 +1133,7 @@ watch(
       restore(props.tasks)
       triggerFullUpdate()
     }
-  }
+  },
 )
 
 // v1.9.9 监听props.resources变化，自动触发Timeline更新
@@ -1140,7 +1143,7 @@ watch(
   () => {
     // props变化时清空增量追踪，执行全量更新
     triggerFullUpdate()
-  }
+  },
 )
 
 // 监听resource.tasks数量变化：捕获外部直接push/pop到某个资源tasks数组的情况
@@ -1149,7 +1152,7 @@ watch(
   () => props.resources?.map(r => r.tasks.length),
   () => {
     triggerFullUpdate()
-  }
+  },
 )
 
 // 时间刻度状态
@@ -1173,7 +1176,7 @@ const mergedScaleConfigs = computed((): Record<TimelineScale, TimelineScaleConfi
       const rawCellWidth = override.cellWidth ?? defaultConfig.cellWidth
       const clampedCellWidth = Math.min(
         defaultConfig.maxCellWidth ?? Infinity,
-        Math.max(defaultConfig.minCellWidth ?? 0, rawCellWidth)
+        Math.max(defaultConfig.minCellWidth ?? 0, rawCellWidth),
       )
       result[scale] = {
         ...defaultConfig,
@@ -1208,12 +1211,12 @@ watch(
       // v1.9.7 emit视图模式变化事件
       emit('view-mode-changed', newMode)
     }
-  }
+  },
 )
 
 // 视图模式切换后，列配置改变，需用新 header scrollWidth 重算 maxWidth
-watch(currentViewMode, () => {
-  refreshWidthLimits()
+watch(currentViewMode, async () => {
+  await refreshWidthLimits()
 })
 
 // v1.14.1 bugfix: 日历视图/资源工时视图仅支持 day/week/month 三种粒度（见 calendarScaleFromToolbar/
@@ -1266,7 +1269,7 @@ watch(
     if (newTimeline && !oldTimeline) {
       newTimeline.updateTimeScale(currentTimeScale.value)
     }
-  }
+  },
 )
 
 const dragging = ref(false)
@@ -1308,7 +1311,7 @@ function onMouseDown(e: MouseEvent) {
   // 获取左侧面板的最小宽度
   taskListBodyWidthLimit.value = Math.min(
     taskListBodyProposedWidth.value,
-    taskListBodyWidthLimit.value
+    taskListBodyWidthLimit.value,
   )
 
   // 广播拖拽开始事件，通知其他组件暂停悬停效果
@@ -1422,7 +1425,7 @@ function onMouseDown(e: MouseEvent) {
 // TaskList显示/隐藏状态管理
 // 初始值：enableTaskListCollapsible=false 时强制隐藏；否则使用 taskListVisible prop 的值
 const isTaskListVisible = ref(
-  props.enableTaskListCollapsible ? (props.taskListVisible ?? true) : false
+  props.enableTaskListCollapsible ? (props.taskListVisible ?? true) : false,
 )
 
 // 响应 taskListVisible prop 变化（仅在 enableTaskListCollapsible=true 时生效）
@@ -1432,7 +1435,7 @@ watch(
     if (props.enableTaskListCollapsible) {
       isTaskListVisible.value = newVal ?? true
     }
-  }
+  },
 )
 
 // 响应 enableTaskListCollapsible prop 变化
@@ -1446,7 +1449,7 @@ watch(
       // 恢复折叠功能时，还原为 taskListVisible prop 的值
       isTaskListVisible.value = props.taskListVisible ?? true
     }
-  }
+  },
 )
 
 // 动画状态管理
@@ -1454,7 +1457,7 @@ const isAnimating = ref(false)
 const animationClass = ref('')
 
 // 切换TaskList显示状态
-const toggleTaskList = () => {
+const toggleTaskList = async () => {
   // enableTaskListCollapsible=false 时，禁止切换
   if (!props.enableTaskListCollapsible) return
   // 如果正在动画中，忽略点击
@@ -1475,42 +1478,40 @@ const toggleTaskList = () => {
   }
 
   // 在动画进行到一半时切换状态
-  setTimeout(() => {
-    isTaskListVisible.value = !isTaskListVisible.value
-  }, 200)
+  await new Promise(resolve => setTimeout(resolve, 200))
+  isTaskListVisible.value = !isTaskListVisible.value
 
   // 动画结束后清理状态，并通知Timeline容器变化
-  setTimeout(() => {
-    isAnimating.value = false
-    animationClass.value = ''
+  await new Promise(resolve => setTimeout(resolve, 400))
+  isAnimating.value = false
+  animationClass.value = ''
 
-    // toggle 结束：先清除标志（Timeline watch 会响应并只更新 sticky/bubble，跳过日期范围重算）
-    // 再通知 Timeline 重新计算半圆和 TaskBar 位置
-    isTaskListToggling.value = false
-    nextTick(() => {
-      window.dispatchEvent(
-        new CustomEvent('timeline-container-resized', {
-          detail: { source: 'manual-task-list-toggle' },
-        })
-      )
-    })
-  }, 400)
+  // toggle 结束：先清除标志（Timeline watch 会响应并只更新 sticky/bubble，跳过日期范围重算）
+  // 再通知 Timeline 重新计算半圆和 TaskBar 位置
+  isTaskListToggling.value = false
+  await nextTick(() => {
+    window.dispatchEvent(
+      new CustomEvent('timeline-container-resized', {
+        detail: { source: 'manual-task-list-toggle' },
+      }),
+    )
+  })
 }
 
 // 监听Timeline的TaskList切换事件
-const handleToggleTaskList = (event: CustomEvent) => {
+const handleToggleTaskList = async (event: CustomEvent) => {
   // 标记 toggle 进行中，阻止 Timeline 内 containerResizeObserver 误触发日期范围重算
   isTaskListToggling.value = true
   isTaskListVisible.value = event.detail
 
   // TaskList切换会改变Timeline容器宽度，需要通知Timeline重新计算半圆
   // toggle 结束：清除标志后再派发事件，Timeline watch 响应时只更新 sticky/bubble
-  nextTick(() => {
+  await nextTick(() => {
     isTaskListToggling.value = false
     window.dispatchEvent(
       new CustomEvent('timeline-container-resized', {
         detail: { source: 'task-list-toggle' },
-      })
+      }),
     )
   })
 }
@@ -1539,13 +1540,13 @@ function handleMilestoneDragEnd(event: CustomEvent) {
 // ResizeObserver 引用，用于清理
 let resizeObserver: ResizeObserver | null = null
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('taskbar-drag-end', handleTaskBarDragEnd as EventListener)
   window.addEventListener('taskbar-resize-end', handleTaskBarResizeEnd as EventListener)
   window.addEventListener('milestone-drag-end', handleMilestoneDragEnd as EventListener)
 
   // 监听 timeline 容器宽度变化
-  nextTick(() => {
+  await nextTick(() => {
     // 监听 gantt-body（整体布局容器）宽度变化作为日期范围规划的基准
     // 使用 .gantt-body 而非 .gantt-panel-right，原因：
     //   1. 拖拽 SplitterBar 和 TaskList toggle 只改变左右面板的内部分割，.gantt-body 总宽度不变
@@ -1586,7 +1587,7 @@ const handleTaskCollapseChange = (task: Task) => {
   const updateTaskCollapsedState = (
     tasks: Task[],
     targetId: number,
-    collapsed: boolean
+    collapsed: boolean,
   ): boolean => {
     for (const t of tasks) {
       if (t.id === targetId) {
@@ -1638,7 +1639,7 @@ const handleExpandAll = () => {
 }
 
 // 处理TaskRow移动事件
-const handleTaskRowMoved = (payload: {
+const handleTaskRowMoved = async (payload: {
   draggedTask: Task
   targetTask: Task
   position: 'after' | 'child'
@@ -1661,11 +1662,11 @@ const handleTaskRowMoved = (payload: {
   updateTaskTrigger.value++
 
   // 通知 TaskList 更新父级任务数据
-  nextTick(() => {
+  await nextTick(() => {
     window.dispatchEvent(
       new CustomEvent('task-updated', {
         detail: result.movedTask,
-      })
+      }),
     )
   })
 
@@ -1717,25 +1718,25 @@ const collapseAllTasks = () => {
   handleCollapseAll()
 }
 
+// 检查是否所有有子任务的任务都已展开
+const checkAllExpanded = (tasks: Task[]): boolean => {
+  for (const task of tasks) {
+    if (task.children && task.children.length > 0) {
+      if (task.collapsed) {
+        return false
+      }
+      if (!checkAllExpanded(task.children)) {
+        return false
+      }
+    }
+  }
+  return true
+}
+
 /**
  * 切换展开/收起所有任务
  */
 const toggleExpandAllTasks = () => {
-  // 检查是否所有有子任务的任务都已展开
-  const checkAllExpanded = (tasks: Task[]): boolean => {
-    for (const task of tasks) {
-      if (task.children && task.children.length > 0) {
-        if (task.collapsed) {
-          return false
-        }
-        if (!checkAllExpanded(task.children)) {
-          return false
-        }
-      }
-    }
-    return true
-  }
-
   if (props.tasks) {
     const allExpanded = checkAllExpanded(props.tasks)
     if (allExpanded) {
@@ -1754,20 +1755,6 @@ const getIsExpandAll = (): boolean => {
     return true
   }
 
-  const checkAllExpanded = (tasks: Task[]): boolean => {
-    for (const task of tasks) {
-      if (task.children && task.children.length > 0) {
-        if (task.collapsed) {
-          return false
-        }
-        if (!checkAllExpanded(task.children)) {
-          return false
-        }
-      }
-    }
-    return true
-  }
-
   return checkAllExpanded(props.tasks)
 }
 
@@ -1783,7 +1770,7 @@ watch(
       }
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 处理TaskDrawer请求任务列表
@@ -1823,33 +1810,33 @@ const notifyTaskListUpdated = () => {
 // 监听任务数据变化，自动通知TaskDrawer
 watch(
   [() => props.tasks, () => props.milestones],
-  () => {
+  async () => {
     // 延迟一点时间确保数据更新完成
-    nextTick(() => {
+    await nextTick(() => {
       notifyTaskListUpdated()
     })
   },
-  { immediate: true }
+  { immediate: true },
 )
 
-onMounted(() => {
+onMounted(async () => {
   // 监听Timeline的TaskList切换事件
-  window.addEventListener('toggle-task-list', handleToggleTaskList as EventListener)
+  window.addEventListener('toggle-task-list', handleToggleTaskList as unknown as EventListener)
   // 监听GanttToolbar的全屏切换事件
-  window.addEventListener('fullscreen-toggle', handleFullscreenToggle as EventListener)
+  window.addEventListener('fullscreen-toggle', handleFullscreenToggle as unknown as EventListener)
   // 监听Timeline的里程碑相关事件
-  window.addEventListener('milestone-icon-changed', handleMilestoneIconChangeEvent as EventListener)
+  window.addEventListener('milestone-icon-changed', handleMilestoneIconChangeEvent as unknown as EventListener)
   // 监听里程碑删除和数据变化事件
-  window.addEventListener('milestone-deleted', handleMilestoneDeleted as EventListener)
-  window.addEventListener('milestone-data-changed', handleMilestoneDataChanged as EventListener)
+  window.addEventListener('milestone-deleted', handleMilestoneDeleted as unknown as EventListener)
+  window.addEventListener('milestone-data-changed', handleMilestoneDataChanged as unknown as EventListener)
   // 监听TaskDrawer的任务列表请求
-  window.addEventListener('request-task-list', handleRequestTaskList as EventListener)
+  window.addEventListener('request-task-list', handleRequestTaskList as unknown as EventListener)
   // 监听窗口大小变化
   window.addEventListener('resize', handleWindowResize)
   // 监听TaskBar的右键菜单事件
-  window.addEventListener('context-menu', handleTaskContextMenu as EventListener)
+  window.addEventListener('context-menu', handleTaskContextMenu as unknown as EventListener)
 
-  nextTick(() => {
+  await nextTick(() => {
     if (timelineRef.value && typeof timelineRef.value.scrollToTodayCenter === 'function') {
       timelineRef.value.scrollToTodayCenter()
     }
@@ -1859,17 +1846,26 @@ onMounted(() => {
 onUnmounted(() => {
   dragging.value = false
   // 移除事件监听器
-  window.removeEventListener('toggle-task-list', handleToggleTaskList as EventListener)
-  window.removeEventListener('fullscreen-toggle', handleFullscreenToggle as EventListener)
+  window.removeEventListener('toggle-task-list', handleToggleTaskList as unknown as EventListener)
+  window.removeEventListener(
+    'fullscreen-toggle',
+    handleFullscreenToggle as unknown as EventListener,
+  )
   window.removeEventListener(
     'milestone-icon-changed',
-    handleMilestoneIconChangeEvent as EventListener
+    handleMilestoneIconChangeEvent as unknown as EventListener,
   )
-  window.removeEventListener('milestone-deleted', handleMilestoneDeleted as EventListener)
-  window.removeEventListener('milestone-data-changed', handleMilestoneDataChanged as EventListener)
-  window.removeEventListener('request-task-list', handleRequestTaskList as EventListener)
+  window.removeEventListener(
+    'milestone-deleted',
+    handleMilestoneDeleted as unknown as EventListener,
+  )
+  window.removeEventListener(
+    'milestone-data-changed',
+    handleMilestoneDataChanged as unknown as EventListener,
+  )
+  window.removeEventListener('request-task-list', handleRequestTaskList as unknown as EventListener)
   window.removeEventListener('resize', handleWindowResize)
-  window.removeEventListener('context-menu', handleTaskContextMenu as EventListener)
+  window.removeEventListener('context-menu', handleTaskContextMenu as unknown as EventListener)
 })
 
 // 主题状态管理（已在上面provide部分定义）
@@ -1879,12 +1875,9 @@ onUnmounted(() => {
  * @param mode 主题模式，默认为 'dark'
  */
 const setTheme = (mode?: 'light' | 'dark') => {
-  const targetMode = mode || 'dark'
-  currentThemeMode.value = targetMode
+  currentThemeMode.value = mode ?? 'dark'
   // 在组件根元素上设置data-theme，而不是document.documentElement
-  if (ganttRootRef.value) {
-    ganttRootRef.value.setAttribute('data-theme', targetMode)
-  }
+  if (ganttRootRef.value) ganttRootRef.value.dataset.theme = currentThemeMode.value
 }
 
 /**
@@ -1906,7 +1899,7 @@ watch(
     if (targetTheme !== currentThemeMode.value) {
       setTheme(targetTheme)
     }
-  }
+  },
 )
 
 // 监听系统主题变化（仅在未明确设置theme时生效）
@@ -2311,7 +2304,7 @@ const timelineDateRange = computed(() => {
     minColumns,
     columnWidth,
     customPreBuffer,
-    customSufBuffer
+    customSufBuffer,
   )
 
   return { min, max }
@@ -2349,7 +2342,7 @@ function applyBufferAndFillContainer(
   minColumns: number,
   columnWidth: number,
   customPreBuffer: number | null = null,
-  customSufBuffer: number | null = null
+  customSufBuffer: number | null = null,
 ): { min: Date; max: Date } {
   let min: Date
   let max: Date
@@ -2697,9 +2690,9 @@ const resourceUsageDateRangeFromTimeline = computed(() => ({
 }))
 
 // Timeline组件时间刻度变化完成后的处理函数
-const handleTimelineScaleChanged = (scale: TimelineScale) => {
+const handleTimelineScaleChanged = async (scale: TimelineScale) => {
   // 强制重新渲染所有TaskBar，触发位置重新计算
-  nextTick(() => {
+  await nextTick(() => {
     // 触发强制更新，让所有TaskBar重新计算位置
     const event = new CustomEvent('timeline-scale-updated', { detail: scale })
     window.dispatchEvent(event)
@@ -2723,9 +2716,8 @@ const TIME_SCALE_ORDER: TimelineScale[] = ['hour', 'day', 'week', 'month', 'quar
  * @param scale 时间刻度，默认为 'week'
  */
 const setTimeScale = (scale?: TimelineScale) => {
-  const targetScale = scale || 'week'
-  if (TIME_SCALE_ORDER.includes(targetScale)) {
-    handleTimeScaleChange(targetScale)
+  if (TIME_SCALE_ORDER.includes(scale ?? 'week')) {
+    handleTimeScaleChange(scale ?? 'week')
   }
 }
 
@@ -2768,7 +2760,7 @@ watch(
       handleTimeScaleChange(newScale)
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 处理关闭高亮
@@ -2989,8 +2981,8 @@ function syncScrollableClonesForExport(source: HTMLElement, clone: HTMLElement) 
 function syncExportHeaderHeights(clone: HTMLElement): void {
   const headers = Array.from(
     clone.querySelectorAll<HTMLElement>(
-      '.task-list-header, .timeline-header, .gantt-resource-usage-grid-header'
-    )
+      '.task-list-header, .timeline-header, .gantt-resource-usage-grid-header',
+    ),
   )
   if (headers.length < 2) return
 
@@ -3193,7 +3185,7 @@ const handleFullscreenToggle = (event: CustomEvent) => {
     window.dispatchEvent(
       new CustomEvent('timeline-container-resized', {
         detail: { source: 'fullscreen-toggle' },
-      })
+      }),
     )
   }, 500) // 比动画时间稍长一点，确保完全完成
 }
@@ -3212,7 +3204,7 @@ const enterFullscreen = () => {
       window.dispatchEvent(
         new CustomEvent('timeline-container-resized', {
           detail: { source: 'fullscreen-toggle' },
-        })
+        }),
       )
     }, 500)
   }
@@ -3231,7 +3223,7 @@ const exitFullscreen = () => {
       window.dispatchEvent(
         new CustomEvent('timeline-container-resized', {
           detail: { source: 'fullscreen-toggle' },
-        })
+        }),
       )
     }, 500)
   }
@@ -3267,7 +3259,7 @@ watch(
       }
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 更新或添加里程碑到列表中
@@ -3542,7 +3534,7 @@ watch(
       setLocale(newLocale)
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 窗口大小变化处理函数
@@ -3577,7 +3569,7 @@ watch(
       })
     }
   },
-  { deep: true }
+  { deep: true },
 )
 
 // 右键菜单状态管理
@@ -4667,15 +4659,40 @@ defineExpose({
   -ms-user-select: none;
   touch-action: none; /* 禁用触摸事件 */
 
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 10px;
+    left: -2px;
+    background: inherit;
+    filter: blur(10px);
+    opacity: 0.8;
+  }
+
   &:hover {
-    background: var(--gantt-primary);
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(64, 158, 255, 0.3) 20%,
+      var(--gantt-primary) 50%,
+      rgba(64, 158, 255, 0.3) 80%,
+      transparent 100%
+    );
     .drag-indicator {
       color: var(--gantt-border-light);
     }
   }
 
   &:active {
-    background: var(--gantt-primary);
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(64, 158, 255, 0.3) 20%,
+      var(--gantt-primary) 50%,
+      rgba(64, 158, 255, 0.3) 80%,
+      transparent 100%
+    );
     .drag-indicator {
       color: var(--gantt-border-light);
     }

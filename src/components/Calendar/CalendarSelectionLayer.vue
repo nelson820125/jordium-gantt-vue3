@@ -1,32 +1,3 @@
-<template>
-  <template v-if="segments && segments.length">
-    <div
-      v-for="(seg, i) in segments"
-      :key="'slot-' + i"
-      class="gantt-calendar-selection-slot"
-      :class="stateClass"
-      :style="{
-        top: `${seg.top}px`,
-        left: `${left}px`,
-        width: `${width}px`,
-        height: `${seg.height}px`,
-      }"
-    />
-    <div
-      v-for="(seg, i) in segments"
-      :key="'indicator-' + i"
-      class="gantt-calendar-selection-indicator"
-      :class="stateClass"
-      :style="indicatorStyle(seg, i)"
-    />
-  </template>
-  <div v-if="rect" class="gantt-calendar-selection-layer" :class="stateClass" :style="layerStyle">
-    <span v-if="state === 'rejected'" class="gantt-calendar-selection-hint">
-      {{ rejectedText }}
-    </span>
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { StyleValue } from 'vue'
@@ -114,6 +85,35 @@ const indicatorStyle = (seg: SelectionSegment, index: number): StyleValue => {
   }
 }
 </script>
+
+<template>
+  <template v-if="segments && segments.length">
+    <div
+      v-for="(seg, i) in segments"
+      :key="'slot-' + i"
+      class="gantt-calendar-selection-slot"
+      :class="stateClass"
+      :style="{
+        top: `${seg.top}px`,
+        left: `${left}px`,
+        width: `${width}px`,
+        height: `${seg.height}px`,
+      }"
+    />
+    <div
+      v-for="(seg, i) in segments"
+      :key="'indicator-' + i"
+      class="gantt-calendar-selection-indicator"
+      :class="stateClass"
+      :style="indicatorStyle(seg, i)"
+    />
+  </template>
+  <div v-if="rect" class="gantt-calendar-selection-layer" :class="stateClass" :style="layerStyle">
+    <span v-if="state === 'rejected'" class="gantt-calendar-selection-hint">
+      {{ rejectedText }}
+    </span>
+  </div>
+</template>
 
 <style scoped>
 .gantt-calendar-selection-layer {

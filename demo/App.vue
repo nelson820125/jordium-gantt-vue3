@@ -714,10 +714,10 @@ const isGanttLinkConfigCollapsed = ref(true)
 
 // TimeScale 配置演示（直接使用符合 scaleConfigs prop 结构的静态配置）
 const scaleConfigs = {
-  week: { cellWidth: 60, preBuffer: 3, sufBuffer: 3, formatter: { primary: 'yyyy-MM', secondary: 'W周' } },
-  month: { cellWidth: 60, preBuffer: 0, sufBuffer: 0 },
+  week: { cellWidth: 60, preBuffer: 3, sufBuffer: 3, formatter: { primary: 'yyyy-MM', secondary: "WW周" } },
+  month: { cellWidth: 60, preBuffer: 0, sufBuffer: 0, formatter: { primary: 'yyyy-MM', secondary: 'MM' } },
   year: { cellWidth: 180, preBuffer: 0, sufBuffer: 0 },
-  quarter: {cellWidth: 60, preBuffer: 0, sufBuffer: 0 },
+  quarter: {cellWidth: 60, preBuffer: 0, sufBuffer: 0, formatter: { primary: 'yyyy', secondary: "Q季度" } },
   hour: { cellWidth: 40},
   day: { cellWidth: 30, preBuffer: 0, sufBuffer: 1, formatter: { primary: 'yyyy-MM', secondary: 'dd' } },
 }

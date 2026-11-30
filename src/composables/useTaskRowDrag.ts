@@ -84,7 +84,7 @@ export function useTaskRowDrag(options: UseDragOptions) {
     dragState.value.ghostElement = ghost
 
     // 设置原始元素为半透明
-    element.style.opacity = '0.4'
+    element.style.opacity = '0.3'
 
     // 禁用页面选择
     document.body.style.userSelect = 'none'
@@ -95,7 +95,7 @@ export function useTaskRowDrag(options: UseDragOptions) {
     window.dispatchEvent(
       new CustomEvent('task-row-drag-start', {
         detail: { task },
-      }),
+      })
     )
 
     if (options.onDragStart) {
@@ -267,7 +267,7 @@ export function useTaskRowDrag(options: UseDragOptions) {
           window.dispatchEvent(
             new CustomEvent('task-row-drag-over', {
               detail: { taskId, event },
-            }),
+            })
           )
         }
       }

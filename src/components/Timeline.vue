@@ -157,7 +157,7 @@ const { viewMode, dataSource } = useViewMode()
 // v1.9.0 从 GanttChart 注入资源冲突信息（由 GanttChart 计算并响应 updateTaskTrigger）
 const resourceConflicts = inject<ComputedRef<Map<string, Set<number>>>>(
   'resourceConflicts',
-  computed(() => new Map())
+  computed(() => new Map()),
 )
 
 // TaskBar渲染key，用于在容器变化时强制重新渲染
@@ -230,13 +230,13 @@ const isTaskListToggling = inject<Ref<boolean>>('isTaskListToggling', ref(false)
 // v1.9.5 注入showConflicts配置
 const showConflicts = inject<ComputedRef<boolean>>(
   'gantt-show-conflicts',
-  computed(() => true)
+  computed(() => true),
 )
 
 // 注入行高配置（由 GanttChart provide）
 const ganttRowHeight = inject<ComputedRef<number>>(
   'gantt-row-height',
-  computed(() => 51)
+  computed(() => 51),
 )
 
 // v1.12.x: per-task 行高布局（累计位置），替代 ganttRowHeight * index 固定乘法
@@ -248,7 +248,7 @@ const taskRowLayouts = inject<
   }>
 >(
   'taskRowLayouts',
-  computed(() => ({ cumulativeHeights: [0], totalHeight: 0, taskHeights: new Map() }))
+  computed(() => ({ cumulativeHeights: [0], totalHeight: 0, taskHeights: new Map() })),
 )
 
 // v1.12.x: resource view TaskBar 使用的 rowHeight
@@ -278,11 +278,11 @@ const timelineBodyHeight = ref(0) // 容器高度状态管理
 // GanttChart已经计算并provide了resourceTaskLayouts和resourceRowPositions
 const resourceTaskLayouts = inject<ComputedRef<Map<string | number, any>>>(
   'resourceTaskLayouts',
-  computed(() => new Map())
+  computed(() => new Map()),
 )
 const resourceRowPositions = inject<ComputedRef<Map<string | number, number>>>(
   'resourceRowPositions',
-  computed(() => new Map())
+  computed(() => new Map()),
 )
 
 // ─── Singleton Tooltip 状态（方案 B：Timeline 统一渲染）─────────────────────────────────
@@ -1331,7 +1331,7 @@ const processLinkDragFrame = () => {
       currentDragX,
       currentDragY,
       nonReactiveIsValidTarget,
-      nonReactiveErrorMessage
+      nonReactiveErrorMessage,
     )
   }
 }
@@ -1458,7 +1458,7 @@ const ANCHOR_TOLERANCE = 4 // 碰撞容差（px），扩大点击区域
 // 返回 { taskId: number, anchorType: 'left' | 'right' } 或 null
 const detectTargetTaskId = (
   mouseX: number,
-  mouseY: number
+  mouseY: number,
 ): { taskId: number; anchorType: 'left' | 'right' } | null => {
   // 使用缓存的 rect
   if (!cachedBodyRect) {
@@ -1524,7 +1524,7 @@ const updateTargetTaskState = (foundTarget: Task | null, anchorType?: 'left' | '
         linkDragSourceTask.value,
         foundTarget,
         dragLinkMode.value!,
-        anchorType
+        anchorType,
       )
       nonReactiveIsValidTarget = validation.valid
       nonReactiveErrorMessage = validation.error || ''
@@ -1558,7 +1558,7 @@ const validateLink = (
   sourceTask: Task,
   targetTask: Task,
   mode: 'predecessor' | 'successor',
-  targetAnchorType?: 'left' | 'right'
+  targetAnchorType?: 'left' | 'right',
 ): { valid: boolean; error?: string } => {
   // 0. 检查触点方向是否正确
   if (targetAnchorType) {
@@ -1742,7 +1742,7 @@ const startLinkAutoScroll = () => {
           currentDragX,
           currentDragY,
           nonReactiveIsValidTarget,
-          nonReactiveErrorMessage
+          nonReactiveErrorMessage,
         )
       }
     }
@@ -1927,7 +1927,7 @@ watch(
       debouncedContainerWidth.value = newWidth
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // v1.9.5 P2-1优化 - 计算水平方向可见的时间范围（用于TaskBar过滤）
@@ -2045,7 +2045,7 @@ const getDateByScrollPosition = (scrollPosition: number): Date => {
             const quarterStart = new Date(quarter.startDate)
             const quarterEnd = new Date(quarter.endDate)
             const daysInQuarter = Math.ceil(
-              (quarterEnd.getTime() - quarterStart.getTime()) / (1000 * 60 * 60 * 24)
+              (quarterEnd.getTime() - quarterStart.getTime()) / (1000 * 60 * 60 * 24),
             )
             const dayWidth = quarterWidth / daysInQuarter
             const dayOffset = Math.floor(offsetInQuarter / dayWidth)
@@ -2069,7 +2069,7 @@ const getDateByScrollPosition = (scrollPosition: number): Date => {
             const halfYearStart = new Date(halfYear.startDate)
             const halfYearEnd = new Date(halfYear.endDate)
             const daysInHalfYear = Math.ceil(
-              (halfYearEnd.getTime() - halfYearStart.getTime()) / (1000 * 60 * 60 * 24)
+              (halfYearEnd.getTime() - halfYearStart.getTime()) / (1000 * 60 * 60 * 24),
             )
             const dayWidth = halfYearWidth / daysInHalfYear
             const dayOffset = Math.floor(offsetInHalfYear / dayWidth)
@@ -2082,7 +2082,7 @@ const getDateByScrollPosition = (scrollPosition: number): Date => {
 
     // 如果没找到匹配位置，返回最后一个日期
     console.warn(
-      `[Sprint2-Debug] scrollPosition=${scrollPosition} exceeds timelineData range (cumulative=${cumulativePosition}), returning end date`
+      `[Sprint2-Debug] scrollPosition=${scrollPosition} exceeds timelineData range (cumulative=${cumulativePosition}), returning end date`,
     )
     return timelineEnd
   }
@@ -2273,7 +2273,7 @@ watch(
       _taskBatchRafId = requestAnimationFrame(step)
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // v1.9.6 Sprint2(P1+P4) - 资源视图TaskBar分批渲染队列（优化：批次从20改为5）
@@ -2314,11 +2314,11 @@ const CONFLICT_FIRST_ROW_TOP_MARGIN = 5.5 // 5px padding + 0.5px centering
 const CONFLICT_ROW_BOTTOM_MARGIN = 4.5 // 5px padding − 0.5px centering
 
 const conflictTitleAbovePad = computed(() =>
-  props.taskBarConfig?.titlePosition === 'above' ? CONFLICT_TITLE_ABOVE_PAD : 0
+  props.taskBarConfig?.titlePosition === 'above' ? CONFLICT_TITLE_ABOVE_PAD : 0,
 )
 /** Canvas 顶部偏移：对齐第一行 bar 的顶边（above-title 下方 + 第一行顶部留白） */
 const conflictCanvasTopOffset = computed(
-  () => conflictTitleAbovePad.value + CONFLICT_FIRST_ROW_TOP_MARGIN
+  () => conflictTitleAbovePad.value + CONFLICT_FIRST_ROW_TOP_MARGIN,
 )
 /** Canvas 高度：覆盖 bar 区域，去除顶部留白和底部留白 */
 const conflictCanvasHeight = (totalHeight: number) =>
@@ -2524,7 +2524,7 @@ const rebuildResourceTaskQueues = () => {
 watch(
   () => [viewMode.value, currentTimeScale.value, visibleTimeRange.value, visibleResources.value],
   () => rebuildResourceTaskQueues(),
-  { immediate: true }
+  { immediate: true },
 )
 
 // v1.9.6 Sprint2(P5) - 监控渲染限制变化，标记已渲染的TaskBar
@@ -2559,7 +2559,7 @@ watch(
       taskBarRenderCache.value = cache
     }
   },
-  { deep: false }
+  { deep: false },
 )
 
 // v1.9.5 P2-1优化 - 资源视图的可见资源及其水平过滤后的任务
@@ -2839,7 +2839,7 @@ const computeAllMilestonesPositions = () => {
         const milestoneDate = new Date(milestone.startDate || '')
         if (!isNaN(milestoneDate.getTime())) {
           const startDiff = Math.floor(
-            (milestoneDate.getTime() - timelineStart) / (1000 * 60 * 60 * 24)
+            (milestoneDate.getTime() - timelineStart) / (1000 * 60 * 60 * 24),
           )
           const left =
             startDiff * effectiveScaleConfigs.value['day'].cellWidth +
@@ -3036,7 +3036,7 @@ const handleTaskRowHover = (taskId: number | string | null) => {
   window.dispatchEvent(
     new CustomEvent('timeline-task-hover', {
       detail: taskId,
-    })
+    }),
   )
 }
 
@@ -3109,7 +3109,7 @@ const handleMilestoneUpdate = (updatedMilestone: Milestone) => {
   window.dispatchEvent(
     new CustomEvent('milestone-data-updated', {
       detail: { milestone: updatedMilestone },
-    })
+    }),
   )
 }
 
@@ -3133,7 +3133,7 @@ watch(
   () => {
     workCalendarVersion.value++
     clearTimelineCache()
-  }
+  },
 )
 
 /**
@@ -3509,7 +3509,7 @@ watch(
       clearTimelineCache()
       timelineData.value = generateTimelineData()
     }
-  }
+  },
 )
 
 // v1.9.6 Phase1 - 监听timelineData和时间刻度变化，自动重建位置缓存
@@ -3523,12 +3523,12 @@ watch(
     if (newData && newScale) {
       // 传入实际 cellWidths，确保自定义 scaleConfigs 的宽度被正确使用
       const cellWidths = Object.fromEntries(
-        Object.entries(effectiveScaleConfigs.value).map(([k, v]) => [k, (v as any).cellWidth])
+        Object.entries(effectiveScaleConfigs.value).map(([k, v]) => [k, (v as any).cellWidth]),
       )
       positionCache.buildCache(newData as any[], newScale, cellWidths)
     }
   },
-  { immediate: true } // 立即执行，确保初始化时也构建缓存
+  { immediate: true }, // 立即执行，确保初始化时也构建缓存
 )
 
 // 保证每次时间轴数据变化后都自动居中今日（仅初始化和外部props变更时触发，不因任务/里程碑变更触发）
@@ -3554,7 +3554,7 @@ watch(
         scrollToTodayCenter()
       })
     }, 120) // 大于内部各处 updateTimelineRange 相关防抖延迟（50ms/100ms），确保拿到最终稳定范围
-  }
+  },
   // 优化：移除 deep: true，因为监听的是基础类型（startDate/endDate）和 shallowRef（timelineData）
   // 不需要深度监听，可减少 90% 的监听开销
 )
@@ -3581,7 +3581,7 @@ const scrollToTodayCenter = (retry = 0) => {
     startNormalized = new Date(
       yearRange.startDate.getFullYear(),
       yearRange.startDate.getMonth(),
-      yearRange.startDate.getDate()
+      yearRange.startDate.getDate(),
     )
   } else if (currentTimeScale.value === TimelineScale.MONTH) {
     // 月视图使用 getMonthTimelineRange
@@ -3589,13 +3589,13 @@ const scrollToTodayCenter = (retry = 0) => {
     startNormalized = new Date(
       monthRange.startDate.getFullYear(),
       monthRange.startDate.getMonth(),
-      monthRange.startDate.getDate()
+      monthRange.startDate.getDate(),
     )
   } else {
     startNormalized = new Date(
       timelineStart.getFullYear(),
       timelineStart.getMonth(),
-      timelineStart.getDate()
+      timelineStart.getDate(),
     )
   }
 
@@ -3668,7 +3668,7 @@ const scrollToTodayCenter = (retry = 0) => {
     }
 
     const dayOffset = Math.floor(
-      (todayNormalized.getTime() - startOfQuarter.getTime()) / (1000 * 60 * 60 * 24)
+      (todayNormalized.getTime() - startOfQuarter.getTime()) / (1000 * 60 * 60 * 24),
     )
     const daysInQuarter =
       Math.floor((endOfQuarter.getTime() - startOfQuarter.getTime()) / (1000 * 60 * 60 * 24)) + 1
@@ -3927,7 +3927,7 @@ const scrollToToday = () => {
   const startNormalized = new Date(
     timelineStart.getFullYear(),
     timelineStart.getMonth(),
-    timelineStart.getDate()
+    timelineStart.getDate(),
   )
 
   // 计算今天距离时间线开始日期的天数
@@ -3985,7 +3985,7 @@ const getDatePixelOffset = (date: Date | string): number => {
   const targetNormalized = new Date(
     targetDate.getFullYear(),
     targetDate.getMonth(),
-    targetDate.getDate()
+    targetDate.getDate(),
   )
 
   // 根据不同的时间刻度使用不同的起始日期
@@ -3998,20 +3998,20 @@ const getDatePixelOffset = (date: Date | string): number => {
     startNormalized = new Date(
       yearRange.startDate.getFullYear(),
       yearRange.startDate.getMonth(),
-      yearRange.startDate.getDate()
+      yearRange.startDate.getDate(),
     )
   } else if (currentTimeScale.value === TimelineScale.MONTH) {
     const monthRange = getMonthTimelineRange()
     startNormalized = new Date(
       monthRange.startDate.getFullYear(),
       monthRange.startDate.getMonth(),
-      monthRange.startDate.getDate()
+      monthRange.startDate.getDate(),
     )
   } else {
     startNormalized = new Date(
       timelineStart.getFullYear(),
       timelineStart.getMonth(),
-      timelineStart.getDate()
+      timelineStart.getDate(),
     )
   }
 
@@ -4057,7 +4057,7 @@ const getDatePixelOffset = (date: Date | string): number => {
     const quarterStartMonth = targetQuarter * 3
     const quarterStartDate = new Date(targetYear, quarterStartMonth, 1)
     const daysIntoQuarter = Math.floor(
-      (targetNormalized.getTime() - quarterStartDate.getTime()) / (1000 * 60 * 60 * 24)
+      (targetNormalized.getTime() - quarterStartDate.getTime()) / (1000 * 60 * 60 * 24),
     )
     const avgDaysInQuarter = 91 // 平均每季度91天
     datePosition += (daysIntoQuarter / avgDaysInQuarter) * quarterWidth
@@ -4075,7 +4075,7 @@ const getDatePixelOffset = (date: Date | string): number => {
     // 计算年内的天数偏移
     const yearStartDate = new Date(targetYear, 0, 1)
     const daysIntoYear = Math.floor(
-      (targetNormalized.getTime() - yearStartDate.getTime()) / (1000 * 60 * 60 * 24)
+      (targetNormalized.getTime() - yearStartDate.getTime()) / (1000 * 60 * 60 * 24),
     )
     const daysInYear = 365 // 不考虑闰年的简化处理
     datePosition += (daysIntoYear / daysInYear) * yearWidth
@@ -4139,7 +4139,7 @@ const updateTask = (updatedTask: Task) => {
   window.dispatchEvent(
     new CustomEvent('task-updated', {
       detail: updatedTask,
-    })
+    }),
   )
 
   perfMonitor2.end('updateTask')
@@ -4230,7 +4230,7 @@ function _runSeedChunk(deadline?: IdleDeadline) {
       positionCache,
       dw,
       baseStart,
-      taskRowHeight
+      taskRowHeight,
     )
     if (pos) chunkResult[task.id as number] = pos
     _seedIndex++
@@ -4473,7 +4473,7 @@ const handleTaskBarContextMenu = (event: { task: Task; position: { x: number; y:
   window.dispatchEvent(
     new CustomEvent('context-menu', {
       detail: event,
-    })
+    }),
   )
 }
 
@@ -4519,7 +4519,7 @@ onMounted(() => {
   // 监听TaskList的垂直滚动事件
   window.addEventListener(
     'task-list-vertical-scroll',
-    handleTaskListVerticalScroll as EventListener
+    handleTaskListVerticalScroll as EventListener,
   )
   // 监听语言变化
   window.addEventListener('locale-changed', handleLocaleChange as EventListener)
@@ -4529,7 +4529,7 @@ onMounted(() => {
   // 监听Timeline容器resize事件（TaskList切换等）
   window.addEventListener(
     'timeline-container-resized',
-    handleTimelineContainerResized as EventListener
+    handleTimelineContainerResized as EventListener,
   )
 
   // 监听里程碑点击定位事件
@@ -4703,7 +4703,7 @@ const handleTimelineBodyScroll = (event: Event) => {
     window.dispatchEvent(
       new CustomEvent('timeline-vertical-scroll', {
         detail: { scrollTop },
-      })
+      }),
     )
   }
 }
@@ -4736,7 +4736,7 @@ watch(
       updateSvgSize()
     })
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 优化：监听任务变化，更新任务 ID Map 缓存
@@ -4752,7 +4752,7 @@ watch(
     }
     newTasks.forEach(addTaskToMap)
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 拖拽滑动相关状态
@@ -4793,7 +4793,7 @@ const handleTaskBarHighlighted = () => {
       const isOnTaskBar = target.closest('.task-bar')
       const isOnResizeHandle = target.closest('.resize-handle-left, .resize-handle-right')
       const isOnInteractive = target.closest(
-        'button, input, select, textarea, .custom-task-content'
+        'button, input, select, textarea, .custom-task-content',
       )
 
       if (isOnTaskBar || isOnResizeHandle || isOnInteractive) {
@@ -4964,7 +4964,7 @@ const handleMouseDown = (event: MouseEvent) => {
   // 获取并缓存timeline-body元素的scrollTop（支持垂直滚动）
   if (!timelineBodyElement.value && timelineContainer.value) {
     timelineBodyElement.value = timelineContainer.value.querySelector(
-      '.timeline-body'
+      '.timeline-body',
     ) as HTMLElement
   }
   startScrollTop.value = timelineBodyElement.value?.scrollTop || 0
@@ -5149,7 +5149,7 @@ const startAutoScroll = (direction: 'left' | 'right') => {
     window.dispatchEvent(
       new CustomEvent('timeline-auto-scroll', {
         detail: { scrollDelta: newScrollLeft - currentScrollLeft },
-      })
+      }),
     )
 
     autoScrollTimer = window.setTimeout(scroll, 16) // 约60fps
@@ -5214,7 +5214,7 @@ const handleDragBoundaryCheck = (event: CustomEvent) => {
             targetRowIndex,
             mouseY: relativeY,
           },
-        })
+        }),
       )
     }
   }
@@ -5250,14 +5250,14 @@ onUnmounted(() => {
   window.removeEventListener('task-list-hover', handleTaskListHover as EventListener)
   window.removeEventListener(
     'task-list-vertical-scroll',
-    handleTaskListVerticalScroll as EventListener
+    handleTaskListVerticalScroll as EventListener,
   )
   window.removeEventListener('locale-changed', handleLocaleChange as EventListener)
   window.removeEventListener('splitter-drag-start', handleSplitterDragStart as EventListener)
   window.removeEventListener('splitter-drag-end', handleSplitterDragEnd as EventListener)
   window.removeEventListener(
     'timeline-container-resized',
-    handleTimelineContainerResized as EventListener
+    handleTimelineContainerResized as EventListener,
   )
   window.removeEventListener('milestone-click-locate', handleMilestoneClickLocate as EventListener)
   window.removeEventListener('drag-boundary-check', handleDragBoundaryCheck as EventListener)
@@ -5523,7 +5523,7 @@ watch(
       }
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 监听timelineData或容器宽度变化，强制TaskBar重新渲染（优化：使用防抖）
@@ -5617,7 +5617,7 @@ watch(
     allBarPositions.value = newAllPositions
     // 为新增任务异步补充种子坐标
     scheduleSeedFill(false)
-  }
+  },
 )
 
 // 处理里程碑点击定位事件
@@ -5810,7 +5810,7 @@ const generateQuarterTimelineData = () => {
 
       quarters.push({
         quarter,
-        label: `Q${quarter}`,
+        label: `${quarter}季度`,
         fullLabel: `${year}年第${quarter}季度`,
         startDate: quarterStartDate,
         endDate: quarterEndDate,
@@ -5922,7 +5922,7 @@ const handleAddSuccessor = (task: Task) => {
                 hasCustomFormatter('year', 'primary')
                   ? applyFormatter(
                       effectiveScaleConfigs['year'].formatters.primary,
-                      new Date((yearData as any).year, 0, 1)
+                      new Date((yearData as any).year, 0, 1),
                     )
                   : (yearData as any).year
               }}
@@ -5947,7 +5947,7 @@ const handleAddSuccessor = (task: Task) => {
                   hasCustomFormatter('year', 'secondary')
                     ? applyFormatter(
                         effectiveScaleConfigs['year'].formatters.secondary!,
-                        halfYear.startDate
+                        halfYear.startDate,
                       )
                     : halfYear.label
                 }}
@@ -5975,7 +5975,7 @@ const handleAddSuccessor = (task: Task) => {
                 hasCustomFormatter('month', 'primary')
                   ? applyFormatter(
                       effectiveScaleConfigs['month'].formatters.primary,
-                      new Date(Number(yearValue), 0, 1)
+                      new Date(Number(yearValue), 0, 1),
                     )
                   : yearValue
               }}
@@ -5997,7 +5997,7 @@ const handleAddSuccessor = (task: Task) => {
                 hasCustomFormatter('month', 'secondary')
                   ? applyFormatter(
                       effectiveScaleConfigs['month'].formatters.secondary!,
-                      new Date(month.year, month.month - 1, 1)
+                      new Date(month.year, month.month - 1, 1),
                     )
                   : month.monthData?.monthLabel
               }}
@@ -6021,7 +6021,7 @@ const handleAddSuccessor = (task: Task) => {
                 hasCustomFormatter('quarter', 'primary')
                   ? applyFormatter(
                       effectiveScaleConfigs['quarter'].formatters.primary,
-                      new Date((year as any).year, 0, 1)
+                      new Date((year as any).year, 0, 1),
                     )
                   : year.yearLabel
               }}
@@ -6044,7 +6044,7 @@ const handleAddSuccessor = (task: Task) => {
                   hasCustomFormatter('quarter', 'secondary')
                     ? applyFormatter(
                         effectiveScaleConfigs['quarter'].formatters.secondary!,
-                        quarter.startDate
+                        quarter.startDate,
                       )
                     : quarter.label
                 }}
@@ -6120,7 +6120,7 @@ const handleAddSuccessor = (task: Task) => {
                 hasCustomFormatter(currentTimeScale, 'primary')
                   ? applyFormatter(
                       effectiveScaleConfigs[currentTimeScale].formatters.primary,
-                      new Date(month.year, month.month - 1, 1)
+                      new Date(month.year, month.month - 1, 1),
                     )
                   : month.yearMonthLabel
               }}
@@ -6165,8 +6165,8 @@ const handleAddSuccessor = (task: Task) => {
                 <div class="week-label">
                   {{
                     applyFormatter(
-                      effectiveScaleConfigs['week'].formatters.secondary ?? 'W周',
-                      (week as any).weekStart
+                      effectiveScaleConfigs['week'].formatters.secondary ?? 'w周',
+                      (week as any).weekStart,
                     )
                   }}
                 </div>
@@ -6739,7 +6739,7 @@ const handleAddSuccessor = (task: Task) => {
                   :top-offset="conflictCanvasTopOffset"
                   :height="
                     conflictCanvasHeight(
-                      resourceTaskLayouts.get(resource.id)?.totalHeight || ganttRowHeight
+                      resourceTaskLayouts.get(resource.id)?.totalHeight || ganttRowHeight,
                     )
                   "
                   :bar-top-pad="conflictTitleAbovePad"
@@ -6808,8 +6808,8 @@ const handleAddSuccessor = (task: Task) => {
                 formatDateObj(
                   getEffectiveEndDateOnly(
                     tooltipState.parentAutoSchedule.childrenRange.maxEndRaw,
-                    tooltipState.parentAutoSchedule.childrenRange.maxEnd
-                  )
+                    tooltipState.parentAutoSchedule.childrenRange.maxEnd,
+                  ),
                 )
               }}</span>
             </div>
@@ -6851,8 +6851,8 @@ const handleAddSuccessor = (task: Task) => {
                   formatDateObj(
                     getEffectiveEndDateOnly(
                       tooltipState.parentAutoSchedule.childrenRange.maxEndRaw,
-                      tooltipState.parentAutoSchedule.childrenRange.maxEnd
-                    )
+                      tooltipState.parentAutoSchedule.childrenRange.maxEnd,
+                    ),
                   )
                 }}</span>
               </div>
@@ -7092,12 +7092,8 @@ const handleAddSuccessor = (task: Task) => {
   position: relative; /* 为覆盖层定位 */
 
   /* Webkit浏览器滚动条样式 */
-  scrollbar-width: none;
-
-  &:hover {
-    scrollbar-width: thin;
-    scrollbar-color: var(--gantt-scrollbar-thumb) transparent;
-  }
+  scrollbar-width: thin;
+  scrollbar-color: var(--gantt-scrollbar-thumb) transparent;
 }
 
 .timeline:active {

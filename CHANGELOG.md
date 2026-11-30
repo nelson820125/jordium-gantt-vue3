@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.6] - 2026-11-30
+
+### Added
+- 新增：CalendarView内置语言切换
+- 新增：CalendarView新增时间线Indicator
+- 新增：Timeline的scaleConfig.formatter增加单引号用于转义字面文本特性。例如：'W'WW -> W03(第3周)
+- Added: built-in language switching to CalendarView.
+- Added: a current-time indicator to CalendarView.
+- Added: single-quote escaping for literal text in Timeline's scaleConfig.formatter (e.g. 'W'WW → W03 for the third week).
+
+### Changed
+- 优化：SplitterBar的Hover，Active样式优化
+- 优化：CalendarView时间线样式优化
+- Optimized: Improved hover and active states of SplitterBar.
+- Optimized: Refined the timeline styling in CalendarView.
+
+### Fixed
+- 修复：修复 TaskList和Timeline垂直滚动时抖动问题
+- 修复：修复 当TaskBar拖放时，固定列透明问题
+- 修复：修复 TaskListHeader和TaskListBody的包含关系，Header分离Body独立
+- 修复：修复 SonarQube扫描问题
+- Fixed: vertical scrolling jitter between TaskList and Timeline.
+- Fixed: transparency issues in fixed columns when dragging and dropping task bars.
+- Fixed: Refactored the relationship between TaskListHeader and TaskListBody, separating the header from the independently scrollable body.
+- Fixed: issues identified by SonarQube analysis.
+
 ## [1.14.5] - 2026-10-13
 
 ### Changed

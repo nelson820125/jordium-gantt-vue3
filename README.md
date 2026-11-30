@@ -2722,8 +2722,8 @@ Customize the cell width, header formatter strings, and buffer sizes for each ti
 | `d`    | Non-padded day     | `5`            |
 | `HH`   | Zero-padded hour   | `09`           |
 | `mm`   | Zero-padded minute | `30`           |
-| `Q`    | Quarter number     | `2` (rendered as "Q2" in en-US, "2季度" in zh-CN) |
-| `W`    | Week number        | `5` (rendered as "W5" in en-US, "5周" in zh-CN) |
+| `Q`    | Quarter number     | `Q2 / Quarter 2` (format: 'Q'Q / 'Quarter'Q) ![v1.14.6](https://img.shields.io/badge/v1.14.6-409EFF?style=flat-square&labelColor=ECF5FF) |
+| `W`    | Week number        | `W5 / Week 5` (format: 'W'W / 'Week'W) ![v1.14.6](https://img.shields.io/badge/v1.14.6-409EFF?style=flat-square&labelColor=ECF5FF) |
 
 **Built-in Default Formatter Reference:**
 
@@ -2736,7 +2736,7 @@ Customize the cell width, header formatter strings, and buffer sizes for each ti
 | `quarter` | `yyyy年`               | `Q季度`            |
 | `year`    | `yyyy年`               | `上半年\|下半年`   |
 
-> **Week scale note**: The default `secondary: 'd'` displays the date of the first day of the week (e.g., `5`). Set it to `'W'` to show the week number instead (e.g., "W5" in en-US, "5周" in zh-CN).
+> **Week scale note**: The default `secondary: 'd'` displays the date of the first day of the week (e.g., `5`). Set it to `'W'` to show the week number instead (e.g., format: 'W'W / 'Week'W ![v1.14.6](https://img.shields.io/badge/v1.14.6-409EFF?style=flat-square&labelColor=ECF5FF)).
 
 **Example 1: Override cell width for day and week views**
 

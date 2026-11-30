@@ -13,7 +13,7 @@
   /* 文字颜色 */
   --gantt-text-primary: #333333;
   --gantt-text-secondary: #8d9095;
-  --gantt-text-muted: #909399;
+  --gantt-text-muted: #c0c4cc;
   --gantt-text-white: #ffffff;
   --gantt-text-header: #333333; /* Header文字颜色 - 明亮模式下Header为浅色背景，使用深色文字 */
 
@@ -80,7 +80,7 @@
   /* 文字颜色 - 最大化对比度，确保清晰可读 */
   --gantt-text-primary: #ffffff; /* 主要文字纯白 */
   --gantt-text-secondary: #f8f8f8; /* 次要文字接近纯白 */
-  --gantt-text-muted: #e0e0e0; /* 弱化文字保持高可读性 */
+  --gantt-text-muted: #8d9095; /* 弱化文字保持高可读性 */
   --gantt-text-white: #ffffff; /* 纯白 */
   --gantt-text-parent: #ffffff; /* 父任务文字纯白 */
   --gantt-text-header: #ffffff; /* Header文字纯白 */

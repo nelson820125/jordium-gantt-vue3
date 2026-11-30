@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, useSlots, computed, inject, provide } from 'vue'
+import {
+  ref,
+  onMounted,
+  onUnmounted,
+  useSlots,
+  computed,
+  inject,
+  provide,
+  watch,
+  nextTick,
+} from 'vue'
 import type { StyleValue, Slots } from 'vue'
 import TaskRow from './taskRow/TaskRow.vue'
 import { useI18n } from '../../composables/useI18n'
@@ -81,7 +91,7 @@ const finalColumnsConfig = computed(() => {
 const { declarativeColumns, getColumnWidthStyle: getDeclarativeColumnWidth } = useTaskListColumns(
   computed(() => props.taskListColumnRenderMode || 'default'),
   slots,
-  finalColumnsConfig.value as TaskListColumnConfig[]
+  finalColumnsConfig.value as TaskListColumnConfig[],
 )
 
 // 计算实际使用的列配置
@@ -99,7 +109,7 @@ const columnsToUse = computed(() => {
   if (props.taskListColumnRenderMode === 'declarative') {
     // 声明式模式：fixed-left 排前，fixed-right 排后，组内保持原始顺序
     return [...declarativeColumns.value].sort(
-      (a, b) => fixedRank((a as any).fixed) - fixedRank((b as any).fixed)
+      (a, b) => fixedRank((a as any).fixed) - fixedRank((b as any).fixed),
     )
   }
   const columns = props.taskListConfig?.columns || DEFAULT_TASK_LIST_COLUMNS
@@ -115,7 +125,7 @@ const visibleColumns = computed(() => {
   // 过滤掉 type/key 为 'name' 的列配置：外层模板始终单独硬编码渲染名称列（.col-name.col-fixed），
   // 若消费方传入的列配置中也包含 name 列会导致名称重复显示两次
   const cols = finalColumnsConfig.value.filter(
-    col => col.visible !== false && col.type !== 'name' && col.key !== 'name'
+    col => col.visible !== false && col.type !== 'name' && col.key !== 'name',
   )
   return [...cols].sort((a, b) => fixedRank(a.fixed) - fixedRank(b.fixed))
 })
@@ -131,8 +141,14 @@ const localTasks = computed(() => {
 })
 
 // 使用布局计算 composable
-const { taskListScrollTop, taskListBodyHeight, visibleTasks, startSpacerHeight, endSpacerHeight } =
-  useTaskListLayout(localTasks)
+const {
+  taskListScrollTop,
+  taskListBodyHeight,
+  visibleTasks,
+  startSpacerHeight,
+  endSpacerHeight,
+  totalContentHeight,
+} = useTaskListLayout(localTasks)
 
 // 悬停状态管理 - v1.9.0 支持资源视图中的字符串ID
 const hoveredTaskId = ref<number | string | null>(null)
@@ -151,9 +167,9 @@ function resolveColWidthPx(col: { width?: number | string }, containerWidth: num
   if (typeof col.width === 'number') return col.width
   const trimmed = (col.width as string).trim()
   if (trimmed.endsWith('%')) {
-    return Math.floor((containerWidth * parseFloat(trimmed)) / 100)
+    return Math.floor((containerWidth * Number.parseFloat(trimmed)) / 100)
   }
-  return parseFloat(trimmed) || 120
+  return Number.parseFloat(trimmed) || 120
 }
 
 /** 名称列宽度（col-name 在 CSS 中 flex: 2 0 300px） */
@@ -197,7 +213,7 @@ const fixedColumnOffsets = computed((): Map<string, FixedColInfo> => {
 })
 provide('gantt-fixed-column-offsets', fixedColumnOffsets)
 
-/** 名称列 header 固定样式（sticky left:0，在 .task-list-body overflow:auto 内生效） */
+/** 名称列 header 固定样式（sticky left:0，在 .task-list-header-scroll overflow-x:auto 内生效） */
 const getNameColHeaderStyle = () => ({
   position: 'sticky' as const,
   left: '0px',
@@ -207,8 +223,8 @@ const getNameColHeaderStyle = () => ({
 
 /**
  * header 固定列样式。
- * header 在 .task-list-body（overflow:auto）内，CSS sticky 直接生效，
- * 与 body 行固定列共享同一滚动上下文。
+ * header 已移出 .task-list-body，位于 .task-list-header-scroll（overflow-x:auto）内，
+ * CSS sticky 相对该横向滚动容器生效，与 body 行固定列通过 scrollLeft 同步保持一致。
  */
 const getHeaderFixedStyle = (col: {
   key?: string
@@ -250,6 +266,36 @@ const {
   updateContainerWidth,
 } = useTaskListResize(isSplitterDragging, taskListScrollTop, taskListBodyHeight)
 
+// ── header 滚动条占位宽度补偿 ──────────────────────────────────────────────
+// body 出现纵向滚动条时会占掉部分视口宽度（offsetWidth - clientWidth），使 body
+// 的横向可滚动范围比 header 多出滚动条宽度，滑到最右侧时表头与行内容错位。
+// 给 header 滚动容器补一段等宽的 padding-right，让两侧最大 scrollLeft 一致。
+// 宽度运行时实测，不硬编码 8px：Chrome/Edge 经典滚动条 ~8px、Firefox thin ~8px、
+// macOS 覆盖式滚动条 0px（不占宽、本无错位），各平台均兼容。
+const headerScrollbarGutterWidth = ref(0)
+// 纵向滚动条是否已出现。gutter 是离散状态（出现/消失），
+// 只在状态翻转时重测一次，避免滚动过程中反复写值导致表头抖动。
+const hasVerticalScrollbar = ref(false)
+
+const measureVerticalScrollbar = () => {
+  const body = taskListBodyRef.value
+  if (!body) return
+
+  // 是否存在纵向滚动条：内容高度超出视口高度
+  const has = body.scrollHeight > body.clientHeight + 1
+  // 状态未翻转则不重测、不写，消除 nextTick 异步与浏览器 clamp 的一帧错位抖动
+  if (has === hasVerticalScrollbar.value) return
+  hasVerticalScrollbar.value = has
+
+  // 纵向滚动条实际占宽 = 边框盒宽 - 视口宽（无纵向滚动条时为 0）
+  headerScrollbarGutterWidth.value = has ? body.offsetWidth - body.clientWidth : 0
+}
+
+// body 高度或内容总高度变化时，纵向滚动条可能出现/消失，DOM 更新后重测占位
+watch([taskListBodyHeight, totalContentHeight], async () => {
+  await nextTick(measureVerticalScrollbar)
+})
+
 // 获取列宽度样式（百分比转像素）
 const getColumnWidthStyle = (column: { width?: number | string }) => {
   // 声明式模式：使用 composable 中的方法
@@ -266,7 +312,7 @@ const getColumnWidthStyle = (column: { width?: number | string }) => {
   if (typeof column.width === 'string' && column.width.includes('%')) {
     const containerWidth = cachedContainerWidth.value || 0
     if (containerWidth > 0) {
-      const percentage = parseFloat(column.width) / 100
+      const percentage = Number.parseFloat(column.width) / 100
       const pixels = Math.floor(containerWidth * percentage)
       widthPx = `${pixels}px`
     } else {
@@ -301,6 +347,70 @@ const {
   updateContainerWidth,
   enableParentTaskAutoSchedule: computed(() => props.enableParentTaskAutoSchedule ?? true),
 })
+
+// ── 横向滚动同步（header ↔ body）─────────────────────────────────────────────
+// 表头已移出 .task-list-body（与 Timeline 的 .timeline-header/.timeline-body 结构对齐），
+// 两侧纵向滚动范围不再差 80px 表头高度。header 与 body 的横向滚动改用 scrollLeft 同步，
+// 并用目标值快照抑制回声（与纵向滚动同步同一套机制）。
+const taskListHeaderScrollRef = ref<HTMLElement | null>(null)
+let _pendingHeaderScrollLeft: number | null = null
+let _pendingBodyScrollLeft: number | null = null
+
+// header 横向滚动 → 同步 body
+const handleTaskListHeaderScroll = (event: Event) => {
+  const target = event.target as HTMLElement
+  if (!target) return
+
+  const scrollLeft = target.scrollLeft
+
+  // 若本次 scroll 事件是由 body → header 的同步写入引起的，清空快照并返回
+  if (_pendingHeaderScrollLeft !== null) {
+    const pending = _pendingHeaderScrollLeft
+    _pendingHeaderScrollLeft = null
+    if (Math.abs(scrollLeft - pending) <= 1) return
+  }
+
+  const body = taskListBodyRef.value
+  if (body && Math.abs(body.scrollLeft - scrollLeft) > 1) {
+    _pendingBodyScrollLeft = scrollLeft
+    body.scrollLeft = scrollLeft
+  }
+}
+
+// body 横向滚动 → 同步 header
+// 用 rAF 合并高频写入：快速拖动时连续 scroll 事件合并为一帧一次，
+// 避免写入与浏览器异步 scroll 事件交错导致回声误判、表头来回抖动。
+let _syncHeaderScrollRaf = 0
+const syncHeaderScrollLeft = (scrollLeft: number) => {
+  cancelAnimationFrame(_syncHeaderScrollRaf)
+  _syncHeaderScrollRaf = requestAnimationFrame(() => {
+    const headerScroll = taskListHeaderScrollRef.value
+    if (headerScroll && Math.abs(headerScroll.scrollLeft - scrollLeft) > 1) {
+      _pendingHeaderScrollLeft = scrollLeft
+      headerScroll.scrollLeft = scrollLeft
+    }
+  })
+}
+
+// body 滚动包装：先同步横向滚动到 header，再走原有纵向滚动同步
+const onTaskListBodyScroll = (event: Event) => {
+  const target = event.target as HTMLElement
+  if (target) {
+    let isEcho = false
+    if (_pendingBodyScrollLeft !== null) {
+      const pending = _pendingBodyScrollLeft
+      _pendingBodyScrollLeft = null
+      if (Math.abs(target.scrollLeft - pending) <= 1) {
+        isEcho = true
+      }
+    }
+    if (!isEcho) {
+      syncHeaderScrollLeft(target.scrollLeft)
+    }
+  }
+
+  handleTaskListScroll(event)
+}
 
 function toggleCollapse(task: Task) {
   task.collapsed = !task.collapsed
@@ -367,6 +477,9 @@ onMounted(async () => {
 
   // 初始化时计算父级任务的进度和日期范围（禁用自动调度时跳过日期覆写）
   updateParentTasksData(props.tasks, !(props.enableParentTaskAutoSchedule ?? true))
+
+  // 首次渲染完成后测量纵向滚动条占位宽度
+  await nextTick(measureVerticalScrollbar)
 })
 
 onUnmounted(() => {
@@ -390,8 +503,12 @@ defineExpose({
 
 <template>
   <div ref="taskListRef" class="task-list">
-    <div ref="taskListBodyRef" class="task-list-body" @scroll="handleTaskListScroll">
-      <div class="task-list-header">
+    <div
+      ref="taskListHeaderScrollRef"
+      class="task-list-header-scroll"
+      @scroll="handleTaskListHeaderScroll"
+    >
+      <div class="task-list-header" :style="{ paddingRight: `${headerScrollbarGutterWidth}px` }">
         <!-- 声明式模式 -->
         <template v-if="taskListColumnRenderMode === 'declarative'">
           <div
@@ -479,7 +596,9 @@ defineExpose({
           </div>
         </template>
       </div>
+    </div>
 
+    <div ref="taskListBodyRef" class="task-list-body" @scroll="onTaskListBodyScroll">
       <div class="task-list-body-inner">
         <div class="task-list-body-spacer" :style="{ height: `${startSpacerHeight}px` }"></div>
 
@@ -559,6 +678,21 @@ defineExpose({
   overflow: hidden;
 }
 
+/* header 横向滚动容器：表头已移出 .task-list-body，与 body 的横向滚动通过 scrollLeft 同步 */
+.task-list-header-scroll {
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box; /* padding-right 滚动条补偿计入 100% 宽度内 */
+  overflow-x: auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.task-list-header-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 .task-list-header {
   display: flex;
   background: var(--gantt-bg-secondary);
@@ -570,9 +704,6 @@ defineExpose({
   align-items: center;
   width: max-content;
   flex-shrink: 0;
-  /* sticky 在 .task-list-body（overflow:auto）内生效 */
-  position: sticky;
-  top: 0;
   z-index: 20; /* 高于 .task-row:hover 的 z-index:10，防止悬停行覆盖 header */
 }
 
@@ -587,21 +718,18 @@ defineExpose({
 }
 
 .task-list-body {
-  width: 100%;
   flex: 1;
   overflow: auto;
-
-  scrollbar-width: none;
-
-  &:hover {
-    scrollbar-width: thin;
-    scrollbar-color: var(--gantt-scrollbar-thumb) transparent;
-  }
+  scrollbar-width: thin;
+  scrollbar-color: var(--gantt-scrollbar-thumb) transparent;
 }
 
 /* 内部内容撑开水平滚动 */
 .task-list-body-inner {
+  display: flex;
+  flex-direction: column;
   width: max-content;
+  min-width: 100%;
 }
 
 .task-list-body-spacer {

@@ -384,6 +384,10 @@ const messages = {
       conflictWith: '与',
       conflictSuffix: '冲突',
     },
+    calendarViewScope: {
+      selecteResource: '请选择资源',
+      more: '更多',
+    },
   },
   'en-US': {
     dateNotSet: 'Not set',
@@ -774,6 +778,10 @@ const messages = {
       conflictWith: 'conflict with',
       conflictSuffix: '',
     },
+    calendarViewScope: {
+      selecteResource: 'Please select a resource',
+      more: 'More',
+    },
   },
 }
 
@@ -792,7 +800,7 @@ export function setCustomMessages(locale: Locale, custom: Partial<(typeof messag
     window.dispatchEvent(
       new CustomEvent('locale-changed', {
         detail: { locale },
-      })
+      }),
     )
   }
 }
@@ -862,7 +870,7 @@ export function useI18n() {
     window.dispatchEvent(
       new CustomEvent('locale-changed', {
         detail: { locale },
-      })
+      }),
     )
   }
 

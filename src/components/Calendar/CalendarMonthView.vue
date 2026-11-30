@@ -1,71 +1,6 @@
-<template>
-  <div class="gantt-calendar-month-view">
-    <div class="gantt-calendar-month-header">
-      <div v-for="label in weekdayLabels" :key="label" class="gantt-calendar-month-weekday">
-        {{ label }}
-      </div>
-    </div>
-
-    <div ref="gridRef" class="gantt-calendar-month-grid" @mousedown="handleMouseDown">
-      <div
-        v-for="(week, weekIndex) in monthGrid"
-        :key="weekIndex"
-        class="gantt-calendar-month-week"
-      >
-        <div
-          v-for="(day, dayIndex) in week"
-          :key="dayIndex"
-          class="gantt-calendar-month-day"
-          :class="{
-            'is-other-month': !day.isCurrentMonth,
-            'is-weekend': day.isWeekend,
-            'is-today': day.isToday,
-            'is-drop-target': dragOverDate && isSameDay(dragOverDate, day.date),
-          }"
-          :data-week-index="weekIndex"
-          :data-day-index="dayIndex"
-        >
-          <div class="gantt-calendar-month-day-number">{{ day.date.getDate() }}</div>
-          <div class="gantt-calendar-month-tasks">
-            <div
-              v-for="task in tasksForDay(day.date).slice(0, 3)"
-              :key="task.id"
-              class="gantt-calendar-task-chip"
-              :class="{ 'is-task-dragging': draggingTaskId === task.id }"
-              :style="{ backgroundColor: task.barColor || 'var(--gantt-primary)' }"
-              :title="task.name"
-              @mousedown="handleTaskMouseDown(task, day.date, $event)"
-            >
-              {{ task.name }}
-            </div>
-            <button
-              v-if="tasksForDay(day.date).length > 3"
-              type="button"
-              class="gantt-calendar-more-trigger"
-              @click.stop="openMorePopover(day.date, $event)"
-            >
-              +{{ tasksForDay(day.date).length - 3 }} 更多
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <CalendarSelectionLayer :rect="selectionRect" :state="selectionState" />
-    </div>
-
-    <CalendarMoreTasksPopover
-      v-if="morePopover"
-      :date="morePopover.date"
-      :tasks="tasksForDay(morePopover.date)"
-      :anchor="morePopover.anchor"
-      @close="morePopover = null"
-      @task-click="(task, event) => emit('task-click', task, event)"
-    />
-  </div>
-</template>
-
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from '../../composables/useI18n'
 import CalendarSelectionLayer from './CalendarSelectionLayer.vue'
 import CalendarMoreTasksPopover from './CalendarMoreTasksPopover.vue'
 import { useCalendarSelection } from '../../composables/useCalendarSelection'
@@ -106,7 +41,14 @@ const emit = defineEmits<{
   'task-move': [payload: CalendarTaskMovePayload]
 }>()
 
-const weekdayLabels = ['一', '二', '三', '四', '五', '六', '日']
+const { t } = useI18n()
+
+// 月视图固定周一为一周首日（generateMonthGrid 基于 getWeekStart 返回周一），
+// 而 i18n weekDays 为周日开头，故左移一位得到周一开始的标签，并随语言切换。
+const weekdayLabels = computed(() => {
+  const days = t.value.weekDays
+  return [...days.slice(1), days[0]]
+})
 
 const gridRef = ref<HTMLElement>()
 const monthGrid = computed(() => generateMonthGrid(props.anchorDate, props.workCalendarExceptions))
@@ -133,7 +75,7 @@ const dragStartDate = ref<Date | null>(null)
 
 const resolveDayFromEvent = (event: MouseEvent): Date | null => {
   const target = (event.target as HTMLElement)?.closest(
-    '.gantt-calendar-month-day'
+    '.gantt-calendar-month-day',
   ) as HTMLElement | null
   if (!target) return null
   const weekIndex = Number(target.dataset.weekIndex)
@@ -233,7 +175,7 @@ const selectionRect = computed(() => {
   if (!draft || (!selection.isDragging.value && !selection.isConfirmed.value)) return null
   const gridEl = gridRef.value
   const startEl = gridEl?.querySelector(
-    `[data-week-index] .gantt-calendar-month-day`
+    `[data-week-index] .gantt-calendar-month-day`,
   ) as HTMLElement | null
   if (!gridEl || !startEl) return null
 
@@ -242,7 +184,7 @@ const selectionRect = computed(() => {
       for (let d = 0; d < 7; d++) {
         if (isSameDay(monthGrid.value[w][d].date, date)) {
           return gridEl.querySelector(
-            `[data-week-index="${w}"][data-day-index="${d}"]`
+            `[data-week-index="${w}"][data-day-index="${d}"]`,
           ) as HTMLElement | null
         }
       }
@@ -274,6 +216,72 @@ const selectionState = computed(() => {
 
 defineExpose({ clearSelection: () => selection.clear() })
 </script>
+
+<template>
+  <div class="gantt-calendar-month-view">
+    <div class="gantt-calendar-month-header">
+      <div v-for="label in weekdayLabels" :key="label" class="gantt-calendar-month-weekday">
+        {{ label }}
+      </div>
+    </div>
+
+    <div ref="gridRef" class="gantt-calendar-month-grid" @mousedown="handleMouseDown">
+      <div
+        v-for="(week, weekIndex) in monthGrid"
+        :key="weekIndex"
+        class="gantt-calendar-month-week"
+      >
+        <div
+          v-for="(day, dayIndex) in week"
+          :key="dayIndex"
+          class="gantt-calendar-month-day"
+          :class="{
+            'is-other-month': !day.isCurrentMonth,
+            'is-weekend': day.isWeekend,
+            'is-today': day.isToday,
+            'is-drop-target': dragOverDate && isSameDay(dragOverDate, day.date),
+          }"
+          :data-week-index="weekIndex"
+          :data-day-index="dayIndex"
+        >
+          <div class="gantt-calendar-month-day-number">{{ day.date.getDate() }}</div>
+          <div class="gantt-calendar-month-tasks">
+            <div
+              v-for="task in tasksForDay(day.date).slice(0, 3)"
+              :key="task.id"
+              class="gantt-calendar-task-chip"
+              :class="{ 'is-task-dragging': draggingTaskId === task.id }"
+              :style="{ backgroundColor: task.barColor || 'var(--gantt-primary)' }"
+              :title="task.name"
+              @mousedown="handleTaskMouseDown(task, day.date, $event)"
+            >
+              {{ task.name }}
+            </div>
+            <button
+              v-if="tasksForDay(day.date).length > 3"
+              type="button"
+              class="gantt-calendar-more-trigger"
+              @click.stop="openMorePopover(day.date, $event)"
+            >
+              +{{ tasksForDay(day.date).length - 3 }} {{ t.calendarViewScope.more }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <CalendarSelectionLayer :rect="selectionRect" :state="selectionState" />
+    </div>
+
+    <CalendarMoreTasksPopover
+      v-if="morePopover"
+      :date="morePopover.date"
+      :tasks="tasksForDay(morePopover.date)"
+      :anchor="morePopover.anchor"
+      @close="morePopover = null"
+      @task-click="(task, event) => emit('task-click', task, event)"
+    />
+  </div>
+</template>
 
 <style scoped>
 .gantt-calendar-month-view {

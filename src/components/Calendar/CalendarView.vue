@@ -1,102 +1,3 @@
-<template>
-  <div class="gantt-calendar-view" :class="{ 'is-disabled': disabled }">
-    <div class="gantt-calendar-toolbar">
-      <div class="gantt-calendar-nav">
-        <button type="button" class="gantt-calendar-nav-btn" :title="prevLabel" @click="goToPrev">
-          ‹
-        </button>
-        <button type="button" class="gantt-calendar-today-btn" @click="goToToday">今天</button>
-        <button type="button" class="gantt-calendar-nav-btn" :title="nextLabel" @click="goToNext">
-          ›
-        </button>
-
-        <slot name="date-picker" :date="currentDateInternal" :on-change="handleDatePickerChange">
-          <div class="gantt-calendar-date-picker-wrapper" :title="currentLabel">
-            <DatePicker
-              :model-value="currentDateStr"
-              type="date"
-              :clearable="false"
-              @update:model-value="handleDatePickerChange"
-            />
-          </div>
-        </slot>
-      </div>
-
-      <div class="gantt-calendar-controls">
-        <ResourceFilterSelect
-          v-if="resources && resources.length"
-          class="gantt-calendar-resource-select"
-          :resources="resources"
-          :model-value="selectedResourceIdInternal"
-          :disabled="disabled"
-          @change="handleResourceFilterChange"
-        />
-      </div>
-    </div>
-
-    <div class="gantt-calendar-body">
-      <CalendarDayView
-        v-if="scaleInternal === 'day'"
-        ref="subViewRef"
-        :date="currentDateInternal"
-        :tasks="filteredTasks"
-        :working-hours="workingHours"
-        :work-calendar-exceptions="workCalendarExceptions"
-        :resource-id="selectedResourceIdInternal ?? undefined"
-        :selection-minute-step="selectionMinuteStep"
-        :disabled="disabled"
-        :all-day-label="allDayLabel"
-        :task-card-opacity="taskCardOpacity"
-        :task-accent-width="taskAccentWidth"
-        :on-before-select="onBeforeSelect"
-        @selection-complete="handleSelectionComplete"
-        @selection-cancel="handleSelectionCancel"
-        @task-click="handleTaskClick"
-        @task-move="handleTaskMove"
-      >
-        <template v-if="$slots['task-card']" #task-card="slotProps">
-          <slot name="task-card" v-bind="slotProps" />
-        </template>
-      </CalendarDayView>
-      <CalendarWeekView
-        v-else-if="scaleInternal === 'week'"
-        ref="subViewRef"
-        :anchor-date="currentDateInternal"
-        :tasks="filteredTasks"
-        :working-hours="workingHours"
-        :work-calendar-exceptions="workCalendarExceptions"
-        :resource-id="selectedResourceIdInternal ?? undefined"
-        :selection-minute-step="selectionMinuteStep"
-        :disabled="disabled"
-        :all-day-label="allDayLabel"
-        :task-card-opacity="taskCardOpacity"
-        :task-accent-width="taskAccentWidth"
-        @selection-complete="handleSelectionComplete"
-        @selection-cancel="handleSelectionCancel"
-        @task-click="handleTaskClick"
-        @task-move="handleTaskMove"
-      >
-        <template v-if="$slots['task-card']" #task-card="slotProps">
-          <slot name="task-card" v-bind="slotProps" />
-        </template>
-      </CalendarWeekView>
-      <CalendarMonthView
-        v-else
-        ref="subViewRef"
-        :anchor-date="currentDateInternal"
-        :tasks="filteredTasks"
-        :work-calendar-exceptions="workCalendarExceptions"
-        :resource-id="selectedResourceIdInternal ?? undefined"
-        :disabled="disabled"
-        @selection-complete="handleSelectionComplete"
-        @selection-cancel="handleSelectionCancel"
-        @task-click="handleTaskClick"
-        @task-move="handleTaskMove"
-      />
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * CalendarView - Outlook 风格日历视图容器（v1.12.5 新增）
@@ -119,6 +20,7 @@ import type {
 import type { Task } from '../../models/classes/Task'
 import type { Resource } from '../../models/classes/Resource'
 import type { WorkCalendarException } from '../../models/types/ResourceUsageTypes'
+import { useI18n } from '../../composables/useI18n'
 
 interface Props {
   tasks: Task[]
@@ -136,7 +38,7 @@ interface Props {
   onBeforeSelect?: (range: CalendarSelectionDraft) => boolean | Promise<boolean>
   onBeforeResourceChange?: (
     nextId: string | number | null,
-    prevId: string | number | null
+    prevId: string | number | null,
   ) => boolean | Promise<boolean>
   onBeforeViewChange?: (next: CalendarScale, prev: CalendarScale) => boolean | Promise<boolean>
   onSelectionComplete?: (range: CalendarSelectionRange) => void
@@ -158,7 +60,6 @@ const props = withDefaults(defineProps<Props>(), {
   defaultScale: 'day',
   selectionMinuteStep: 15,
   disabled: false,
-  locale: 'zh-CN',
   workingHours: () => ({
     morning: { start: 8, end: 11 },
     afternoon: { start: 13, end: 17 },
@@ -177,6 +78,23 @@ const emit = defineEmits<{
   'task-click': [task: Task, event: MouseEvent]
   'task-move': [payload: CalendarTaskMovePayload]
 }>()
+
+const { getTranslation, setLocale, locale: currentLocale } = useI18n()
+
+const t = (key: string): string => {
+  return getTranslation(key)
+}
+
+// locale prop 接线：独立使用时可通过 locale 指定语言；未传时跟随全局语言，不覆盖。
+watch(
+  () => props.locale,
+  next => {
+    if (next && next !== currentLocale.value) {
+      setLocale(next)
+    }
+  },
+  { immediate: true },
+)
 
 // 上一页/下一页按钮的 title 提示，随当前刻度变化（日/周/月）
 const prevLabel = computed(() => {
@@ -201,20 +119,20 @@ const toDate = (value?: Date | string): Date => {
 }
 const uncontrolledDate = ref<Date>(toDate(props.currentDate))
 const currentDateInternal = computed(() =>
-  props.currentDate ? toDate(props.currentDate) : uncontrolledDate.value
+  props.currentDate ? toDate(props.currentDate) : uncontrolledDate.value,
 )
 
 watch(
   () => props.currentDate,
   next => {
     if (next) uncontrolledDate.value = toDate(next)
-  }
+  },
 )
 
 // ------ 受控/非受控资源筛选 ------
 const uncontrolledResourceId = ref<string | number | null>(props.selectedResourceId ?? null)
 const selectedResourceIdInternal = computed(() =>
-  props.selectedResourceId !== undefined ? props.selectedResourceId : uncontrolledResourceId.value
+  props.selectedResourceId !== undefined ? props.selectedResourceId : uncontrolledResourceId.value,
 )
 
 /**
@@ -378,6 +296,107 @@ const clearSelection = () => {
 
 defineExpose({ goToToday, goToDate, clearSelection, setScale })
 </script>
+
+<template>
+  <div class="gantt-calendar-view" :class="{ 'is-disabled': disabled }">
+    <div class="gantt-calendar-toolbar">
+      <div class="gantt-calendar-nav">
+        <button type="button" class="gantt-calendar-nav-btn" :title="prevLabel" @click="goToPrev">
+          ‹
+        </button>
+        <button type="button" class="gantt-calendar-today-btn" @click="goToToday">
+          {{ t('today') }}
+        </button>
+        <button type="button" class="gantt-calendar-nav-btn" :title="nextLabel" @click="goToNext">
+          ›
+        </button>
+
+        <slot name="date-picker" :date="currentDateInternal" :on-change="handleDatePickerChange">
+          <div class="gantt-calendar-date-picker-wrapper" :title="currentLabel">
+            <DatePicker
+              :model-value="currentDateStr"
+              type="date"
+              :clearable="false"
+              @update:model-value="handleDatePickerChange"
+            />
+          </div>
+        </slot>
+      </div>
+
+      <div class="gantt-calendar-controls">
+        <ResourceFilterSelect
+          v-if="resources && resources.length"
+          class="gantt-calendar-resource-select"
+          :resources="resources"
+          :model-value="selectedResourceIdInternal"
+          :disabled="disabled"
+          @change="handleResourceFilterChange"
+        />
+      </div>
+    </div>
+
+    <div class="gantt-calendar-body">
+      <CalendarDayView
+        v-if="scaleInternal === 'day'"
+        ref="subViewRef"
+        :date="currentDateInternal"
+        :tasks="filteredTasks"
+        :working-hours="workingHours"
+        :work-calendar-exceptions="workCalendarExceptions"
+        :resource-id="selectedResourceIdInternal ?? undefined"
+        :selection-minute-step="selectionMinuteStep"
+        :disabled="disabled"
+        :all-day-label="allDayLabel"
+        :task-card-opacity="taskCardOpacity"
+        :task-accent-width="taskAccentWidth"
+        :on-before-select="onBeforeSelect"
+        @selection-complete="handleSelectionComplete"
+        @selection-cancel="handleSelectionCancel"
+        @task-click="handleTaskClick"
+        @task-move="handleTaskMove"
+      >
+        <template v-if="$slots['task-card']" #task-card="slotProps">
+          <slot name="task-card" v-bind="slotProps" />
+        </template>
+      </CalendarDayView>
+      <CalendarWeekView
+        v-else-if="scaleInternal === 'week'"
+        ref="subViewRef"
+        :anchor-date="currentDateInternal"
+        :tasks="filteredTasks"
+        :working-hours="workingHours"
+        :work-calendar-exceptions="workCalendarExceptions"
+        :resource-id="selectedResourceIdInternal ?? undefined"
+        :selection-minute-step="selectionMinuteStep"
+        :disabled="disabled"
+        :all-day-label="allDayLabel"
+        :task-card-opacity="taskCardOpacity"
+        :task-accent-width="taskAccentWidth"
+        @selection-complete="handleSelectionComplete"
+        @selection-cancel="handleSelectionCancel"
+        @task-click="handleTaskClick"
+        @task-move="handleTaskMove"
+      >
+        <template v-if="$slots['task-card']" #task-card="slotProps">
+          <slot name="task-card" v-bind="slotProps" />
+        </template>
+      </CalendarWeekView>
+      <CalendarMonthView
+        v-else
+        ref="subViewRef"
+        :anchor-date="currentDateInternal"
+        :tasks="filteredTasks"
+        :work-calendar-exceptions="workCalendarExceptions"
+        :resource-id="selectedResourceIdInternal ?? undefined"
+        :disabled="disabled"
+        @selection-complete="handleSelectionComplete"
+        @selection-cancel="handleSelectionCancel"
+        @task-click="handleTaskClick"
+        @task-move="handleTaskMove"
+      />
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .gantt-calendar-view {

@@ -2864,10 +2864,9 @@ function switchToOrthogonal() {
 | `d`    | 不补零日期  | `5`      |
 | `HH`   | 补零小时    | `09`     |
 | `mm`   | 补零分钟    | `30`     |
-| `Q`    | 季度数字    | `2`（替换为 `Q季度` 格式） |
-| `W`    | 周数字      | `5`（替换为 `W周` 格式） |
+| `Q`    | 季度数字    | `Q2 / 2季度`（设置格式`'Q'Q / Q季度`）![v1.14.6](https://img.shields.io/badge/v1.14.6-409EFF?style=flat-square&labelColor=ECF5FF) |
+| `W`    | 周数字      | `W5 / 5周`（设置格式`'W'W / W周`）![v1.14.6](https://img.shields.io/badge/v1.14.6-409EFF?style=flat-square&labelColor=ECF5FF) |
 
-> **💡 提示**：`Q` 和 `W` token 在格式字符串中被组件自动转换为对应的本地化显示（中文环境输出"2季度"、"5周"，英文环境输出"Q2"、"W5"）。
 
 **内置默认格式化字符串参考：**
 
@@ -2880,7 +2879,7 @@ function switchToOrthogonal() {
 | `quarter` | `yyyy年`            | `Q季度`            |
 | `year`    | `yyyy年`            | `上半年\|下半年`   |
 
-> **周视图说明**：默认 `secondary: 'd'` 显示该周第一天的日期数字（如 `5`）。如需显示周数，可设置为 `'W'`（中文环境输出"5周"，英文环境输出"W5"）。
+> **周视图说明**：默认 `secondary: 'd'` 显示该周第一天的日期数字（如 `5`）。如需显示周数，可设置为 `'W'`（设置格式`'W'W / W周` ![v1.14.6](https://img.shields.io/badge/v1.14.6-409EFF?style=flat-square&labelColor=ECF5FF)）。
 
 **示例1：调整日视图和周视图的单元格宽度**
 

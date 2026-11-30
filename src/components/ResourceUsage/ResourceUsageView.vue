@@ -1,108 +1,3 @@
-<template>
-  <div ref="rootRef" class="gantt-resource-usage-view" :class="{ 'is-disabled': disabled }">
-    <div class="gantt-resource-usage-body">
-      <!-- 左侧资源列表面板：直接内嵌资源计划视图的 TaskList 组件本体（而非样式/结构模仿），
-           通过局部 provide 使其运行在 'resource' 视图模式，天然获得粘性表头/首列固定、
-           声明式列（TaskListColumn）、列级/表头 slot、头像与超载提示等全部既有能力 -->
-      <div class="gantt-resource-usage-list-panel" :style="{ width: listWidth + 'px' }">
-        <TaskList
-          ref="taskListRef"
-          class="gantt-resource-usage-embedded-list"
-          :task-list-column-render-mode="columnRenderMode"
-        >
-          <template v-if="slots.default" #default><slot /></template>
-        </TaskList>
-      </div>
-
-      <!-- 分隔条：可拖拽调整左右面板宽度 -->
-      <div class="gantt-resource-usage-splitter" @mousedown="onSplitterMouseDown" />
-
-      <!-- 右侧工时网格面板 -->
-      <div class="gantt-resource-usage-grid-panel">
-        <!-- 表头两行结构，对齐 Timeline：第一行年/月分组，第二行日/周/月具体刻度 -->
-        <div class="gantt-resource-usage-grid-header">
-          <div
-            class="gantt-resource-usage-grid-header-track"
-            :style="{ width: totalColsWidth + 'px', transform: `translateX(${-gridScrollLeft}px)` }"
-          >
-            <!-- 第一行：年/月（月刻度下为年）分组 -->
-            <div class="gantt-resource-usage-grid-header-row major-row">
-              <div
-                v-for="group in majorHeaderGroups"
-                :key="group.key"
-                class="gantt-resource-usage-grid-major-cell"
-                :style="{ left: group.left + 'px', width: group.width + 'px' }"
-              >
-                {{ group.label }}
-              </div>
-            </div>
-            <!-- 第二行：具体周期刻度，虚拟滚动仅渲染可视区域 -->
-            <div class="gantt-resource-usage-grid-header-row minor-row">
-              <div
-                v-for="col in visiblePeriodCells"
-                :key="col.index"
-                class="gantt-resource-usage-grid-header-cell"
-                :class="{ 'is-weekend': col.isWeekend && !col.isToday, 'is-today': col.isToday }"
-                :style="{ left: col.left + 'px', width: columnWidthPx + 'px' }"
-              >
-                {{ formatPeriodLabel(col.period.periodStart) }}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div
-          ref="gridScrollRef"
-          class="gantt-resource-usage-grid-scroll"
-          :class="{ 'is-panning': gridPanning }"
-          @scroll="onGridScroll"
-          @mousedown="onGridPanStart"
-          @click.capture="onGridClickCapture"
-        >
-          <div
-            class="gantt-resource-usage-grid-inner"
-            :style="{ width: totalColsWidth + 'px', height: totalRowsHeight + 'px' }"
-          >
-            <div
-              v-for="row in visibleRows"
-              :key="row.resource.id"
-              class="gantt-resource-usage-grid-row"
-              :class="{ 'is-hover': hoveredResourceId === row.resource.id }"
-              :style="{
-                top: row.top + 'px',
-                height: rowHeight + 'px',
-                width: totalColsWidth + 'px',
-              }"
-              @mouseenter="handleGridRowMouseEnter(row.resource.id)"
-              @mouseleave="handleGridRowMouseLeave"
-            >
-              <ResourceUsageCell
-                v-for="col in visiblePeriodCells"
-                :key="col.index"
-                class="gantt-resource-usage-grid-cell"
-                :style="{ left: col.left + 'px', width: columnWidthPx + 'px' }"
-                :cell="getCell(row.resource.id, col.index)"
-                :resource-id="row.resource.id"
-                :overload-threshold="overloadThreshold"
-                :underload-threshold="underloadThreshold"
-                :overload-color="overloadColor"
-                :normal-color="normalColor"
-                :underload-color="underloadColor"
-                :weekend-color="weekendColor"
-                :resource-off-or-leave-color="resourceOffOrLeaveColor"
-                :show-resource-off-or-leave-style="showResourceOffOrLeaveStyle"
-                :height="rowHeight"
-                @click="handleCellClick"
-                @hover="handleCellHover"
-                @task-detail-click="handleTaskDetailClick"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * ResourceUsageView - MS-Project 风格资源工时分配表（v1.12.5 新增）
@@ -157,10 +52,12 @@ interface Props {
   defaultScale?: ResourceUsageScale
   dateRange?: { start: Date; end: Date }
   resourceListConfig?: ResourceListConfig
-  /** TaskList 列渲染模式：'default' 使用 resourceListConfig.columns 配置，'declarative' 使用默认插槽中的 TaskListColumn 声明式列 */
+  /** TaskList 列渲染模式：'default' 使用 resourceListConfig.columns 配置，
+   * 'declarative' 使用默认插槽中的 TaskListColumn 声明式列 */
   columnRenderMode?: 'default' | 'declarative'
   /**
-   * 表头格式配置（v1.13.0），与 GanttChart 传给 Timeline 的 scaleConfigs 同构（Record<TimelineScale, TimelineScaleConfig>），
+   * 表头格式配置（v1.13.0），与 GanttChart 传给 Timeline 的
+   * scaleConfigs 同构（Record<TimelineScale, TimelineScaleConfig>），
    * 未提供时回退到与 Timeline 一致的内置默认值 SCALE_CONFIGS，确保任务/资源/资源利用率视图的表头格式逻辑保持一致。
    * 仅使用 day/week/month 三个刻度的 formatters（primary 用于第一行年/月分组，secondary 用于第二行具体周期标签）。
    */
@@ -219,7 +116,7 @@ interface Props {
   dailyCapacityHours?: number | ((resource: Resource) => number)
   onBeforeScaleChange?: (
     next: ResourceUsageScale,
-    prev: ResourceUsageScale
+    prev: ResourceUsageScale,
   ) => boolean | Promise<boolean>
   onCellClick?: (payload: ResourceUsageCellPayload) => void
   /** v1.13.0 点击工时单元格 Tooltip 明细中的某个任务时触发（P1 待办 T7.4） */
@@ -236,6 +133,14 @@ const props = withDefaults(defineProps<Props>(), {
   showResourceOffOrLeaveStyle: true,
 })
 
+const emit = defineEmits<{
+  'scale-change': [payload: { next: ResourceUsageScale; prev: ResourceUsageScale }]
+  'cell-click': [payload: ResourceUsageCellPayload]
+  'cell-hover': [payload: ResourceUsageCellPayload | null]
+  'overload-detected': [payload: { resourceId: string | number; periods: ResourceUsageCellData[] }]
+  'task-detail-click': [payload: ResourceUsageTaskDetailClickPayload]
+}>()
+
 const slots = useSlots()
 
 // ------ 向内嵌的 TaskList 提供资源视图运行所需的上下文（局部 provide，仅作用于本组件子树） ------
@@ -244,17 +149,17 @@ provide('gantt-view-mode', ref<'task' | 'resource'>('resource'))
 // 数据源：资源数组
 provide(
   'gantt-data-source',
-  computed(() => props.resources)
+  computed(() => props.resources),
 )
 // 列表配置：不提供时 TaskList 落回内置的 DEFAULT_RESOURCE_LIST_COLUMNS
 provide(
   'gantt-list-config',
-  computed(() => props.resourceListConfig ?? null)
+  computed(() => props.resourceListConfig ?? null),
 )
 // TaskRow 资源行高度 = ganttRowHeight + 5（内置底部 padding），此处减 5 使最终行高精确等于 props.rowHeight
 provide(
   'gantt-row-height',
-  computed(() => Math.max(0, props.rowHeight - 5))
+  computed(() => Math.max(0, props.rowHeight - 5)),
 )
 // 修复：ResourceUsageView 不做任务堆叠布局，所有资源行应统一为 props.rowHeight。
 // 必须显式 provide('resourceTaskLayouts', ...) 覆盖祖先 GanttChart 可能提供的同名值——
@@ -278,16 +183,8 @@ provide(
       })
     }
     return layouts
-  })
+  }),
 )
-
-const emit = defineEmits<{
-  'scale-change': [payload: { next: ResourceUsageScale; prev: ResourceUsageScale }]
-  'cell-click': [payload: ResourceUsageCellPayload]
-  'cell-hover': [payload: ResourceUsageCellPayload | null]
-  'overload-detected': [payload: { resourceId: string | number; periods: ResourceUsageCellData[] }]
-  'task-detail-click': [payload: ResourceUsageTaskDetailClickPayload]
-}>()
 
 const uncontrolledScale = ref<ResourceUsageScale>(props.defaultScale)
 const scaleInternal = computed(() => props.scale ?? uncontrolledScale.value)
@@ -319,7 +216,7 @@ const dailyCapacityHoursRef = computed(() => props.dailyCapacityHours)
 // v1.14.1: 表头/单元格周末灰色展示的独立覆盖层。仅全天 + 公司层面例外影响展示，
 // 与上述 effectiveResolveWorkingMinutes（仍使用完整未过滤的例外列表，包含资源专属/半天）的数值计算管线完全解耦
 const resolveWeekendDisplayRef = computed(
-  () => (date: Date) => resolveWorkCalendarDisplayOverride(date, props.workCalendarExceptions)
+  () => (date: Date) => resolveWorkCalendarDisplayOverride(date, props.workCalendarExceptions),
 )
 
 const { cellsByResource } = useResourceUsageAggregation({
@@ -340,7 +237,7 @@ const periods = computed(() => {
 
 const getCell = (
   resourceId: string | number,
-  periodIndex: number
+  periodIndex: number,
 ): ResourceUsageCellData | null => {
   return cellsByResource.value.get(resourceId)?.[periodIndex] ?? null
 }
@@ -381,14 +278,14 @@ const resolveColumnWidthPx = (col: ResourceListColumnConfig, containerWidth: num
   if (typeof col.width === 'number') return col.width
   const trimmed = col.width.trim()
   if (trimmed.endsWith('%')) {
-    return Math.floor((containerWidth * parseFloat(trimmed)) / 100)
+    return Math.floor((containerWidth * Number.parseFloat(trimmed)) / 100)
   }
-  return parseFloat(trimmed) || 120
+  return Number.parseFloat(trimmed) || 120
 }
 
 /** 可见列（不含名称列）解析后的总像素宽度，用于左侧面板 min/max 宽度算法的兜底估算 */
 const totalColumnsWidth = computed(() =>
-  visibleColumns.value.reduce((sum, col) => sum + resolveColumnWidthPx(col, listWidth.value), 0)
+  visibleColumns.value.reduce((sum, col) => sum + resolveColumnWidthPx(col, listWidth.value), 0),
 )
 
 // ------ 刻度切换（无内置 UI，供外部驱动或编程式调用） ------
@@ -416,7 +313,7 @@ watch(
     if (next !== undefined && prev !== undefined && next !== prev) {
       emit('scale-change', { next, prev })
     }
-  }
+  },
 )
 
 const refreshAggregation = () => {
@@ -450,7 +347,7 @@ watch(
       }
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // =====================================================================================
@@ -519,7 +416,7 @@ const minListWidth = computed(() => {
   const configuredMin = parseWidthValue(
     props.resourceListConfig?.minWidth,
     rootWidth.value,
-    DEFAULT_RESOURCE_LIST_MIN_WIDTH
+    DEFAULT_RESOURCE_LIST_MIN_WIDTH,
   )
   const hardMin = Math.max(configuredMin, DEFAULT_RESOURCE_LIST_MIN_WIDTH)
   const total = totalColumnsWidth.value
@@ -535,7 +432,7 @@ const maxListWidth = computed(() => {
   const configuredMax = parseWidthValue(
     props.resourceListConfig?.maxWidth,
     rootWidth.value,
-    DEFAULT_RESOURCE_LIST_MAX_WIDTH
+    DEFAULT_RESOURCE_LIST_MAX_WIDTH,
   )
   const domTotal = taskListRef.value?.getHeaderScrollWidth?.() ?? null
   if (domTotal && domTotal > 0) {
@@ -551,7 +448,7 @@ const getListDefaultWidth = () =>
   parseWidthValue(
     props.resourceListConfig?.defaultWidth,
     rootWidth.value,
-    DEFAULT_RESOURCE_LIST_WIDTH
+    DEFAULT_RESOURCE_LIST_WIDTH,
   )
 
 const listWidth = ref(getListDefaultWidth())
@@ -615,7 +512,7 @@ const visibleColRange = computed(() => {
   if (total === 0 || columnWidthPx.value <= 0) return { start: 0, end: -1 }
   const start = Math.max(
     0,
-    Math.floor(gridScrollLeft.value / columnWidthPx.value) - VIRTUAL_BUFFER_COLS
+    Math.floor(gridScrollLeft.value / columnWidthPx.value) - VIRTUAL_BUFFER_COLS,
   )
   const visibleCount = Math.ceil((viewportWidth.value || 0) / columnWidthPx.value)
   const end = Math.min(total - 1, start + visibleCount + VIRTUAL_BUFFER_COLS * 2)
@@ -644,7 +541,7 @@ const isPeriodToday = (periodStart: Date, periodEnd: Date): boolean => {
   const start = new Date(
     periodStart.getFullYear(),
     periodStart.getMonth(),
-    periodStart.getDate()
+    periodStart.getDate(),
   ).getTime()
   const end = new Date(periodEnd.getFullYear(), periodEnd.getMonth(), periodEnd.getDate()).getTime()
   return today >= start && today <= end
@@ -682,13 +579,13 @@ const visiblePeriodCells = computed(() => {
 // 同步锁：由 TaskList → 网格 写入触发时不再反向派发，避免 2 跳循环（对齐 TaskList 自身的同名机制）
 let isSyncingScrollFromTaskList = false
 
-const handleTaskListVerticalScroll = (e: Event) => {
+const handleTaskListVerticalScroll = async (e: Event) => {
   const { scrollTop } = (e as CustomEvent<{ scrollTop: number }>).detail
   rowScrollTop.value = scrollTop
   if (gridScrollRef.value && Math.abs(gridScrollRef.value.scrollTop - scrollTop) > 1) {
     isSyncingScrollFromTaskList = true
     gridScrollRef.value.scrollTop = scrollTop
-    Promise.resolve().then(() => {
+    await Promise.resolve().then(() => {
       isSyncingScrollFromTaskList = false
     })
   }
@@ -714,7 +611,7 @@ const onGridScroll = (e: Event) => {
   gridScrollLeft.value = target.scrollLeft
   if (isSyncingScrollFromTaskList) return
   window.dispatchEvent(
-    new CustomEvent('timeline-vertical-scroll', { detail: { scrollTop: target.scrollTop } })
+    new CustomEvent('timeline-vertical-scroll', { detail: { scrollTop: target.scrollTop } }),
   )
 }
 
@@ -802,8 +699,8 @@ let rootResizeObserver: ResizeObserver | null = null
  * 定位到"今天"所在的周期列（日/周/月刻度通用），并使其在网格视口中水平居中，
  * 对齐任务/资源视图 Timeline.scrollToTodayCenter 的效果。找不到（如日期范围/资源均为空）时静默跳过。
  */
-const scrollToToday = () => {
-  nextTick(() => {
+const scrollToToday = async () => {
+  await nextTick(() => {
     const list = periods.value
     const idx = list.findIndex(p => isPeriodToday(p.periodStart, p.periodEnd))
     if (idx === -1 || !gridScrollRef.value) return
@@ -816,29 +713,29 @@ const scrollToToday = () => {
 // 首次挂载资源数据可能尚未就绪（异步加载），resources 由空变为非空时补一次定位
 watch(
   () => props.resources.length,
-  (newLen, oldLen) => {
+  async (newLen, oldLen) => {
     if (oldLen === 0 && newLen > 0) {
-      scrollToToday()
+      await scrollToToday()
     }
-  }
+  },
 )
 
 // 切换刻度（日/周/月）后，列宽/周期列表都会重新计算，之前的横向滚动位置不再对应今日列，
 // 需要重新定位今日，对齐任务/资源视图切换刻度后 Timeline 的既有体验
-watch(scaleInternal, (next, prev) => {
+watch(scaleInternal, async (next, prev) => {
   if (next !== prev) {
-    scrollToToday()
+    await scrollToToday()
   }
 })
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener(
     'task-list-vertical-scroll',
-    handleTaskListVerticalScroll as EventListener
+    handleTaskListVerticalScroll as EventListener,
   )
   window.addEventListener('task-list-hover', handleTaskListHoverEvent as EventListener)
 
-  nextTick(() => {
+  await nextTick(async () => {
     if (gridScrollRef.value) {
       viewportWidth.value = gridScrollRef.value.clientWidth
       viewportHeight.value = gridScrollRef.value.clientHeight
@@ -860,7 +757,7 @@ onMounted(() => {
       rootResizeObserver.observe(rootRef.value)
     }
     // 页面加载后自动居中今日，对齐任务/资源视图 Timeline 的默认行为
-    scrollToToday()
+    await scrollToToday()
   })
 })
 
@@ -871,13 +768,120 @@ onUnmounted(() => {
   document.removeEventListener('mouseup', onSplitterMouseUp)
   window.removeEventListener(
     'task-list-vertical-scroll',
-    handleTaskListVerticalScroll as EventListener
+    handleTaskListVerticalScroll as EventListener,
   )
   window.removeEventListener('task-list-hover', handleTaskListHoverEvent as EventListener)
 })
 
 defineExpose({ refreshAggregation, setScale, scrollToToday })
 </script>
+
+<template>
+  <div ref="rootRef" class="gantt-resource-usage-view" :class="{ 'is-disabled': disabled }">
+    <div class="gantt-resource-usage-body">
+      <!-- 左侧资源列表面板：直接内嵌资源计划视图的 TaskList 组件本体（而非样式/结构模仿），
+           通过局部 provide 使其运行在 'resource' 视图模式，天然获得粘性表头/首列固定、
+           声明式列（TaskListColumn）、列级/表头 slot、头像与超载提示等全部既有能力 -->
+      <div class="gantt-resource-usage-list-panel" :style="{ width: listWidth + 'px' }">
+        <TaskList
+          ref="taskListRef"
+          class="gantt-resource-usage-embedded-list"
+          :task-list-column-render-mode="columnRenderMode"
+        >
+          <template v-if="slots.default" #default><slot /></template>
+        </TaskList>
+      </div>
+
+      <!-- 分隔条：可拖拽调整左右面板宽度 -->
+      <div class="gantt-resource-usage-splitter" @mousedown="onSplitterMouseDown">
+        <span class="drag-indicator">|</span>
+      </div>
+
+      <!-- 右侧工时网格面板 -->
+      <div class="gantt-resource-usage-grid-panel">
+        <!-- 表头两行结构，对齐 Timeline：第一行年/月分组，第二行日/周/月具体刻度 -->
+        <div class="gantt-resource-usage-grid-header">
+          <div
+            class="gantt-resource-usage-grid-header-track"
+            :style="{ width: totalColsWidth + 'px', transform: `translateX(${-gridScrollLeft}px)` }"
+          >
+            <!-- 第一行：年/月（月刻度下为年）分组 -->
+            <div class="gantt-resource-usage-grid-header-row major-row">
+              <div
+                v-for="group in majorHeaderGroups"
+                :key="group.key"
+                class="gantt-resource-usage-grid-major-cell"
+                :style="{ left: group.left + 'px', width: group.width + 'px' }"
+              >
+                {{ group.label }}
+              </div>
+            </div>
+            <!-- 第二行：具体周期刻度，虚拟滚动仅渲染可视区域 -->
+            <div class="gantt-resource-usage-grid-header-row minor-row">
+              <div
+                v-for="col in visiblePeriodCells"
+                :key="col.index"
+                class="gantt-resource-usage-grid-header-cell"
+                :class="{ 'is-weekend': col.isWeekend && !col.isToday, 'is-today': col.isToday }"
+                :style="{ left: col.left + 'px', width: columnWidthPx + 'px' }"
+              >
+                {{ formatPeriodLabel(col.period.periodStart) }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div
+          ref="gridScrollRef"
+          class="gantt-resource-usage-grid-scroll"
+          :class="{ 'is-panning': gridPanning }"
+          @scroll="onGridScroll"
+          @mousedown="onGridPanStart"
+          @click.capture="onGridClickCapture"
+        >
+          <div
+            class="gantt-resource-usage-grid-inner"
+            :style="{ width: totalColsWidth + 'px', height: totalRowsHeight + 'px' }"
+          >
+            <div
+              v-for="row in visibleRows"
+              :key="row.resource.id"
+              class="gantt-resource-usage-grid-row"
+              :class="{ 'is-hover': hoveredResourceId === row.resource.id }"
+              :style="{
+                top: row.top + 'px',
+                height: rowHeight + 'px',
+                width: totalColsWidth + 'px',
+              }"
+              @mouseenter="handleGridRowMouseEnter(row.resource.id)"
+              @mouseleave="handleGridRowMouseLeave"
+            >
+              <ResourceUsageCell
+                v-for="col in visiblePeriodCells"
+                :key="col.index"
+                class="gantt-resource-usage-grid-cell"
+                :style="{ left: col.left + 'px', width: columnWidthPx + 'px' }"
+                :cell="getCell(row.resource.id, col.index)"
+                :resource-id="row.resource.id"
+                :overload-threshold="overloadThreshold"
+                :underload-threshold="underloadThreshold"
+                :overload-color="overloadColor"
+                :normal-color="normalColor"
+                :underload-color="underloadColor"
+                :weekend-color="weekendColor"
+                :resource-off-or-leave-color="resourceOffOrLeaveColor"
+                :show-resource-off-or-leave-style="showResourceOffOrLeaveStyle"
+                :height="rowHeight"
+                @click="handleCellClick"
+                @hover="handleCellHover"
+                @task-detail-click="handleTaskDetailClick"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 /* 复用资源计划视图 TaskList 的 .col/.col-name 固定列宽体系与主题变量 */
@@ -921,15 +925,66 @@ defineExpose({ refreshAggregation, setScale, scrollToToday })
 
 /* ------ 分隔条 ------ */
 .gantt-resource-usage-splitter {
-  flex-shrink: 0;
+  position: relative; /* 添加相对定位以支持绝对定位的子元素 */
   width: 6px;
   cursor: col-resize;
-  background-color: var(--gantt-border-light);
-  transition: background-color 0.15s;
-}
+  background: var(--gantt-border-light, #e4e7ed);
+  transition: all 0.2s ease;
+  z-index: 1;
+  /* 禁用文本选择和拖拽干扰 */
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  touch-action: none; /* 禁用触摸事件 */
 
-.gantt-resource-usage-splitter:hover {
-  background-color: var(--gantt-primary);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 10px;
+    left: -2px;
+    background: inherit;
+    filter: blur(10px);
+    opacity: 0.8;
+  }
+
+  &:hover {
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(64, 158, 255, 0.3) 20%,
+      var(--gantt-primary) 50%,
+      rgba(64, 158, 255, 0.3) 80%,
+      transparent 100%
+    );
+    .drag-indicator {
+      color: var(--gantt-border-light);
+    }
+  }
+
+  &:active {
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(64, 158, 255, 0.3) 20%,
+      var(--gantt-primary) 50%,
+      rgba(64, 158, 255, 0.3) 80%,
+      transparent 100%
+    );
+    .drag-indicator {
+      color: var(--gantt-border-light);
+    }
+  }
+
+  .drag-indicator {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 14px;
+    color: var(--gantt-border-dark);
+  }
 }
 
 /* ------ 右侧工时网格面板 ------ */

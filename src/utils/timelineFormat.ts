@@ -21,6 +21,14 @@ export function applyTimelineFormat(formatStr: string, date: Date): string {
     const parts = formatStr.split('|')
     return date.getMonth() < 6 ? parts[0] : (parts[1] ?? parts[0])
   }
+
+  // 保护单引号中的字面量
+  const literals: string[] = []
+  formatStr = formatStr.replace(/'([^']*)'/g, (_, literal) => {
+    const index = literals.push(literal) - 1
+    return `__LITERAL_${index}__`
+  })
+
   const yyyy = date.getFullYear().toString()
   const MM = String(date.getMonth() + 1).padStart(2, '0')
   const M = String(date.getMonth() + 1)
@@ -30,15 +38,21 @@ export function applyTimelineFormat(formatStr: string, date: Date): string {
   const mm = String(date.getMinutes()).padStart(2, '0')
   const Q = String(Math.ceil((date.getMonth() + 1) / 3))
   const W = getISOWeekNumber(date).toString()
+  const WW = W.padStart(2, '0')
   // 注意替换顺序：多字符 token 优先，避免单字符 token 误替换
-  return formatStr
-    .replace('yyyy', yyyy)
-    .replace('MM', MM)
-    .replace('dd', dd)
-    .replace('HH', HH)
-    .replace('mm', mm)
-    .replace('M', M)
-    .replace('d', d)
-    .replace('Q', Q)
-    .replace('W', W)
+  return (
+    formatStr
+      .replace('yyyy', yyyy)
+      .replace('MM', MM)
+      .replace('dd', dd)
+      .replace('HH', HH)
+      .replace('mm', mm)
+      .replace('WW', WW)
+      .replace('M', M)
+      .replace('d', d)
+      .replace('Q', Q)
+      .replace('W', W)
+      // 恢复字面量
+      .replace(/__LITERAL_(\d+)__/g, (_, index) => literals[Number(index)])
+  )
 }

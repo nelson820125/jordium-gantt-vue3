@@ -1,61 +1,3 @@
-<template>
-  <div
-    ref="rootRef"
-    class="gantt-resource-filter-select"
-    :class="{ 'is-disabled': disabled, 'is-open': isOpen }"
-  >
-    <button
-      type="button"
-      class="gantt-resource-filter-trigger"
-      :disabled="disabled"
-      @click="toggleOpen"
-    >
-      <span v-if="selectedResource" class="gantt-resource-filter-avatar">
-        <img
-          v-if="selectedResource.avatar"
-          :src="selectedResource.avatar"
-          :alt="selectedResource.name"
-        />
-        <span v-else class="gantt-resource-filter-avatar-fallback">{{
-          initials(selectedResource.name)
-        }}</span>
-      </span>
-      <span class="gantt-resource-filter-label">{{
-        selectedResource ? selectedResource.name : placeholder
-      }}</span>
-      <span class="gantt-resource-filter-arrow">▾</span>
-    </button>
-
-    <ul
-      v-if="isOpen"
-      ref="menuRef"
-      class="gantt-resource-filter-menu"
-      :class="{ 'align-right': alignRight }"
-    >
-      <li
-        class="gantt-resource-filter-option"
-        :class="{ 'is-active': modelValue === null || modelValue === undefined }"
-        @click="selectOption(null)"
-      >
-        {{ placeholder }}
-      </li>
-      <li
-        v-for="res in resources"
-        :key="res.id"
-        class="gantt-resource-filter-option"
-        :class="{ 'is-active': isSameId(res.id, modelValue) }"
-        @click="selectOption(res.id)"
-      >
-        <span class="gantt-resource-filter-avatar">
-          <img v-if="res.avatar" :src="res.avatar" :alt="res.name" />
-          <span v-else class="gantt-resource-filter-avatar-fallback">{{ initials(res.name) }}</span>
-        </span>
-        <span class="gantt-resource-filter-option-name">{{ res.name }}</span>
-      </li>
-    </ul>
-  </div>
-</template>
-
 <script setup lang="ts">
 /**
  * ResourceFilterSelect - 资源筛选下拉组件（v1.13.0 新增，P1 待办 T7.1）
@@ -65,6 +7,8 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Resource } from '../../models/classes/Resource'
+
+import { useI18n } from '../../composables/useI18n'
 
 interface Props {
   resources: Resource[]
@@ -77,7 +21,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   resources: () => [],
   modelValue: null,
-  placeholder: '请选择资源',
   disabled: false,
 })
 
@@ -85,6 +28,14 @@ const emit = defineEmits<{
   'update:modelValue': [value: string | number | null]
   change: [payload: { next: string | number | null; prev: string | number | null }]
 }>()
+
+const { getTranslation } = useI18n()
+
+const t = (key: string): string => {
+  return getTranslation(key)
+}
+
+const placeholderText = computed(() => props.placeholder ?? t('calendarViewScope.selecteResource'))
 
 const isOpen = ref(false)
 const rootRef = ref<HTMLElement | null>(null)
@@ -96,7 +47,7 @@ const isSameId = (a: string | number, b: string | number | null | undefined) =>
   b !== null && b !== undefined && String(a) === String(b)
 
 const selectedResource = computed(
-  () => props.resources.find(res => isSameId(res.id, props.modelValue)) ?? null
+  () => props.resources.find(res => isSameId(res.id, props.modelValue)) ?? null,
 )
 
 const initials = (name: string) => (name ? name.trim().slice(0, 1).toUpperCase() : '?')
@@ -136,6 +87,64 @@ const handleDocumentClick = (event: MouseEvent) => {
 onMounted(() => document.addEventListener('click', handleDocumentClick))
 onBeforeUnmount(() => document.removeEventListener('click', handleDocumentClick))
 </script>
+
+<template>
+  <div
+    ref="rootRef"
+    class="gantt-resource-filter-select"
+    :class="{ 'is-disabled': disabled, 'is-open': isOpen }"
+  >
+    <button
+      type="button"
+      class="gantt-resource-filter-trigger"
+      :disabled="disabled"
+      @click="toggleOpen"
+    >
+      <span v-if="selectedResource" class="gantt-resource-filter-avatar">
+        <img
+          v-if="selectedResource.avatar"
+          :src="selectedResource.avatar"
+          :alt="selectedResource.name"
+        />
+        <span v-else class="gantt-resource-filter-avatar-fallback">{{
+          initials(selectedResource.name)
+        }}</span>
+      </span>
+      <span class="gantt-resource-filter-label">{{
+        selectedResource ? selectedResource.name : placeholderText
+      }}</span>
+      <span class="gantt-resource-filter-arrow">▾</span>
+    </button>
+
+    <ul
+      v-if="isOpen"
+      ref="menuRef"
+      class="gantt-resource-filter-menu"
+      :class="{ 'align-right': alignRight }"
+    >
+      <li
+        class="gantt-resource-filter-option"
+        :class="{ 'is-active': modelValue === null || modelValue === undefined }"
+        @click="selectOption(null)"
+      >
+        {{ placeholderText }}
+      </li>
+      <li
+        v-for="res in resources"
+        :key="res.id"
+        class="gantt-resource-filter-option"
+        :class="{ 'is-active': isSameId(res.id, modelValue) }"
+        @click="selectOption(res.id)"
+      >
+        <span class="gantt-resource-filter-avatar">
+          <img v-if="res.avatar" :src="res.avatar" :alt="res.name" />
+          <span v-else class="gantt-resource-filter-avatar-fallback">{{ initials(res.name) }}</span>
+        </span>
+        <span class="gantt-resource-filter-option-name">{{ res.name }}</span>
+      </li>
+    </ul>
+  </div>
+</template>
 
 <style scoped>
 .gantt-resource-filter-select {
